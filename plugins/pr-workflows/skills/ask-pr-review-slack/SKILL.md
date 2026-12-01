@@ -8,8 +8,8 @@ background: false
 
 # Ask for a PR Review on Slack
 
-DM a teammate a short, uniform review request for one PR or a stack of them, after
-verifying the PRs are actually ready to be looked at.
+DM a teammate a short, uniform review request for one PR, a stack, or several independent
+PRs in a single message, after verifying the PRs are actually ready to be looked at.
 
 Channel posting is a different job — use `pr-workflows:post-mr-to-slack` for that. This
 skill only sends direct messages, so it never tags the recipient: a DM already reaches
@@ -24,9 +24,9 @@ before matching, searching or sending it.
 - **One or more PR URLs** (or `#475`-style numbers plus a repo).
 - **One person** — the reviewer.
 
-Multiple PRs are treated as a **stack** only when they actually chain: each PR's base
-branch is the previous PR's head branch. Otherwise they are independent PRs and get
-separate messages (see *Sending*).
+Multiple PRs are a **stack** when they actually chain: each PR's base branch is the
+previous PR's head branch. Otherwise they are independent PRs, and go to the same reviewer
+in one message too (see *Message format*).
 
 ## 1. Fetch and gate
 
@@ -144,7 +144,18 @@ Hi, please review the PRs — it's a stack, merge in this order. {quip}
 List a stack bottom-up: the PR whose base is `main` is first, then the PR based on its
 head branch, and so on.
 
-**Independent PRs** (same reviewer, no chain) use the single-PR form, one message each.
+**Independent PRs** (same reviewer, no chain) share one message, one title-and-link line per
+PR in the order given, and no merge-order line:
+
+```
+{emoji} {title} ({url})
+{emoji} {title} ({url})
+Hi, please review the PRs — {quip}
+```
+
+Each line takes its own repo's emoji. One quip covers the batch, or none. A PR that already
+has a request thread with this reviewer (§2 routing) is a follow-up and leaves the batch; the
+rest still go out together.
 
 **Thread notes.** When the user asks for a note in a message's thread (a follow-up step, a
 known red check), send it as a reply with `thread_ts`, one or two lines: what happens and
@@ -203,8 +214,8 @@ against the latest `APPROVED` review.
 **d. Send.** `slack_send_message` with `channel_id` = the reviewer's Slack ID and
 `thread_ts` = the request message's ts. The body is exactly the table's text, nothing
 else: the thread's parent already carries the link, and the GitHub replies carry the fix
-summary. For a stack, reply once in the stack's thread, one line per PR as
-`replied - {url}`.
+summary. For a stack or a multi-PR request, reply once in that message's thread, one line per PR
+as `replied - {url}`.
 
 Only when step a finds no request message for the PR, send a new top-level message
 `replied - {url}` (or `please approve again - {url}`) and tell the user no review-request
@@ -232,6 +243,6 @@ Take the login from the **GitHub** column of the local file's **People** table a
 to confirm it. On a `—`, ask the user for the login, then fill it into the local file. If the request fails (e.g. they lack repo access), say
 so and still send the DM.
 
-Then send with `slack_send_message`. One message per stack; one message per PR when the PRs are
-independent. Report the returned `message_link` back to the user — if a send fails or
-returns no link, say so plainly rather than implying it went through.
+Then send with `slack_send_message`. One message per stack, and one message for all the
+independent PRs together. Report the returned `message_link` back to the user — if a send
+fails or returns no link, say so plainly rather than implying it went through.
