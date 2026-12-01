@@ -64,6 +64,7 @@ relevant
 **Use the cmux Browser** — the user's cmux browser is already logged in to GitHub, Linear, PostHog, the back office and ChatGPT
 > Pattern: Inside cmux (`$CMUX_WORKSPACE_ID` set), open every PR, ticket or page you point the user to as a browser tab in the current workspace (`cmux new-surface --type browser --url <url>`), and check UI, consoles and dashboards there yourself. A new PR opens automatically (cmux plugin hook).
 > Avoid: Playwright, Chrome automation, or asking the user for a screenshot when the cmux browser can reach the page; reporting a screen "unverified, no credentials" before trying the cmux browser and asking the user to log in there.
+> Fallback: When the cmux browser misbehaves on a page (renders blank, a click or script does nothing, a dev server's hydration never finishes), switch to the Claude in Chrome extension (`mcp__claude-in-chrome__*`) for that page instead of debugging the cmux browser.
 
 ## Verification
 
