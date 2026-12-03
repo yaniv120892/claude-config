@@ -41,16 +41,16 @@ Scale the review to the diff size:
   the changelog of every major bump against the call sites, and rely on the caller's gate. Skip Steps
   3a and 3b.
 - **Small:** `/pr-workflows:pr-review` alone; apply the `/simplify` angles yourself while fixing. In
-  delta mode, run `/code-review` over the range in its place: a few changed lines do not need the
-  full PR battery, and Step 3a still audits them against the rules.
+  delta mode, run `/code-review` over the range in its place (on Codex, `codex review --base <from>`):
+  a few changed lines do not need the full PR battery, and Step 3a still audits them against the rules.
 - **Full:** `/pr-workflows:pr-review` for the PR, then `/simplify` for the diff. A skill loads one per
   turn, so they run in that order. Give `/simplify` the range explicitly: its default,
   the diff against upstream, is empty after a push.
 
 A repo that ships its own `pr-review` skill uses that one in place of the plugin's.
 
-`/pr-workflows:pr-review` only reads; `/simplify` edits. Do not also run `/code-review`:
-`/pr-workflows:pr-review` already runs it as one of its subagents.
+`/pr-workflows:pr-review` only reads; `/simplify` edits. Do not also run `/code-review` or `codex review`:
+`/pr-workflows:pr-review` already runs the harness's one as one of its subagents.
 
 Run every tool from the PR's worktree and pass the worktree path and the range
 explicitly. When the PR names a ticket, pass the ticket id too, so the review checks the diff against

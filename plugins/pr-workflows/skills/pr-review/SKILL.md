@@ -10,7 +10,8 @@ description: Use when reviewing one or more pull requests named by number or URL
 Reviews a batch of pull requests. Four subagents per PR, all in parallel, and a
 fifth when the PR touches agent-facing markdown, and one more when it touches
 rendered UI. Every PR gets a code review, a
-second pass from the built-in `/code-review` skill, a documentation-drift check,
+second pass from the harness's built-in review (`/code-review` on Claude Code,
+`codex review` on Codex), a documentation-drift check,
 an observability check, and a reuse-and-alignment check. Findings merge into one
 report, you approve once, everything posts.
 
@@ -41,8 +42,8 @@ which PRs? — and you read no code until it is answered:
 
 - Run `gh pr view --json number,url` once. If it finds an open PR for the
   current branch, name it in the question, so a one-word yes confirms it.
-- When the ask was about local changes, add that `/code-review` reviews a diff
-  without a PR.
+- When the ask was about local changes, add that `/code-review` (on Codex,
+  `codex review --uncommitted`) reviews a diff without a PR.
 
 **Name the session** once the targets are resolved, so the session list (often
 read on a phone, where long names truncate) says whose review this is and what
@@ -139,9 +140,11 @@ Agent({
 })
 ```
 
-Also in the same message, dispatch Claude Code's built-in `/code-review` skill
-per PR. It is a second, independent correctness pass with its own recipe, so it
-catches what the rubric's checklist steers away from:
+Also in the same message, dispatch the harness's built-in review per PR. It is a
+second, independent correctness pass with its own recipe, so it catches what the
+rubric's checklist steers away from. Pick by the harness you are running in:
+
+**On Claude Code**, the built-in `/code-review` skill:
 
 ```
 Agent({
@@ -163,6 +166,22 @@ Agent({
 
 The level is spelled out because the skill otherwise reuses whatever level was
 typed last.
+
+**On Codex**, where `/code-review` does not exist, Codex's own `codex review`
+fills the same slot. It reviews a local checkout, so give it a detached worktree
+at the PR head and leave the user's clone as it was:
+
+```bash
+cd <local clone> && git fetch origin <baseRefName> "pull/<n>/head"
+wt=$(mktemp -d)/pr-<n> && git worktree add --detach "$wt" <sha>
+(cd "$wt" && codex review --base origin/<baseRefName>) > "$wt.review.md" 2>&1
+git worktree remove --force "$wt"
+```
+
+`--base` is the PR's own `baseRefName`: a stacked PR reviewed against `main`
+re-reviews the PR below it. Turn each finding in the output into the same row
+the Claude Code pass returns — severity, file:line at head <sha>, the defect, the
+failure scenario. With no local clone, clone the repo into a temp directory first.
 
 When a changed path is a `CLAUDE.md` or `AGENTS.md` at any depth, or sits under
 `.claude/rules/`, `.claude/agents/`, `.claude/commands/`, or a `skills/<name>/`
@@ -251,8 +270,8 @@ gh pr view <n> --repo <slug> --json title,body,author,headRefName
 
 One table, sorted HIGH → MEDIUM → LOW across every PR, so the worst thing in
 the batch is the first row regardless of which PR it came from. It holds both
-the rubric agent's correctness findings and the built-in `/code-review`
-findings: where both flag the same file:line, keep one row with the rubric
+the rubric agent's correctness findings and the built-in review's
+findings (`/code-review` or `codex review`): where both flag the same file:line, keep one row with the rubric
 agent's comment text. Then:
 
 - **Rule violations** — a separate table. A style violation is not a bug, and
