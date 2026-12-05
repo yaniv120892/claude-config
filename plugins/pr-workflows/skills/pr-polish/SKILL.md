@@ -5,7 +5,8 @@ description: Use to run the full review battery on a pull request you authored, 
 
 # Polish My PR
 
-One pass over a PR you own: review and simplify it, fix every finding, audit the result against your rules, prune comments, push, wait for
+One pass over a PR you own: review and simplify it, fix every finding, audit the result against your rules, prune comments,
+get a Codex review and fix what holds up, prove the change on a local stack, push, wait for
 CI, then answer the bots. It ends at a green PR with every thread answered. Merging and pinging reviewers stay
 with the user.
 
@@ -50,7 +51,7 @@ Before any review agent starts, check what would stall the run later and report 
   - *Dependency-only:* manifests and lockfiles, plus call sites a bump forced.
   - *Small:* under about 50 changed lines outside generated files.
   - *Full:* everything else.
-  - *Delta:* the PR description's Proof of Work names a SHA (Step 3d writes it) that
+  - *Delta:* the PR description's Proof of Work names a SHA (Step 3f writes it) that
     `git merge-base --is-ancestor <sha> HEAD` confirms, and HEAD has commits since. That SHA is
     `<from>`: classify `<from>..HEAD` alone, and review that range in Step 2. With no such SHA, or
     one a rebase orphaned, the PR is not Delta.
@@ -66,7 +67,48 @@ diff size (a *Delta* PR runs it in delta mode on the new commits), with the Step
 syncs with base, reviews, fixes, audits the rules, prunes comments and reviews your own fixes; its step
 numbers are the ones this skill refers to below.
 
-## Step 3d — Pre-push sweeps
+## Step 3d — Codex review
+
+Every review so far ran on Claude, often the model that wrote the code, so it shares the writer's
+blind spots. Skip this step for a *Dependency-only* diff, or when `codex login status` says Codex is
+not signed in, and say which in the report.
+
+Commit the fixes first: Codex reviews committed history. Then run the command in
+`/pr-workflows:codex-pr-review` Step 2 from the PR's worktree, with its pinned model and the PR's own
+base as `--base`. A *Delta* PR reviews each new commit with `--commit <sha>` instead (`--base` takes
+a branch, not a SHA). Keep to that skill's data boundary:
+the first run in an org that has not sent code to Codex waits for the user's yes; an unattended run
+skips it and lists it under "Open questions".
+
+Do not invoke that skill: it pushes, and this one pushes in Step 4. Give each finding one of its Step 3
+verdicts (fix, push back, duplicate) under the review-and-fix Step 3 rules. Fixes go in as commits,
+and Step 3c's `/code-review` pass runs over them.
+
+## Step 3e — Prove it on a local stack
+
+A green gate proves the specs pass, not that the feature works, and `bazak:verify-changes` only checks
+dev and prod after the merge. This step proves the change before the push, on services you run.
+
+Skip it when the diff changes no runtime behaviour (dependency-only, docs, comments, tests alone).
+Otherwise:
+
+- **Boot what the change runs in**, from the PR's worktree. The repo's own run skill wins: in a Bazak
+  repo, `bazak:bazak-workspace` boots gateway, mastra and assistant together, loading each repo's
+  branch when the ticket has a PR per repo. Elsewhere, `/run`.
+- **Exercise the changed behaviour where its user meets it**, by the surface table in
+  `bazak:verify-changes` §2: `curl` an endpoint, drive the UI in a browser, run the job once, send a
+  chat turn for an agent change. Include the negative case the change targets (flag off, empty data,
+  bad input), not only the happy path.
+- **Capture the evidence** (responses, log lines, a screenshot or short GIF per changed UI state) for
+  the Proof of Work, with the SHA it ran on.
+- **A run that shows the change wrong** is a finding: fix it, commit, rerun.
+- **Blocked** (a missing secret, an external service with no local stand-in): say what blocked it, run
+  what does run, and name the ticket-env check that would cover the rest. Never report it as passed.
+- **Stop every service you started**; leave databases and containers as you found them.
+
+A *Delta* PR reruns the proof only when the new commits touch what it shows.
+
+## Step 3f — Pre-push sweeps
 
 Reviewers keep flagging these four even where a written rule already covers them, so check them
 mechanically on the diff before pushing. Fix each hit; a hit you keep gets one line in the report.
@@ -134,5 +176,7 @@ straight to the threads. Then:
 
 ## Report
 
-Per tool, the rules audit and the fix review included, what was fixed and what was skipped and why; the CI result on the head SHA; the state of
+Per tool, the rules audit, the Codex review and the fix review included, what was fixed and what was
+skipped and why; the local proof: what ran, what it showed, what was blocked; the CI result on the
+head SHA; the state of
 each bot thread; open questions from an unattended run.
