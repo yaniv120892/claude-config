@@ -6,7 +6,7 @@ description: Use to run the full review battery on a pull request you authored, 
 # Polish My PR
 
 One pass over a PR you own: review and simplify it, fix every finding, audit the result against your rules, prune comments,
-get a Codex review and fix what holds up, prove the change on a local stack, push, wait for
+get a Codex review and fix what holds up, prove the change on a local stack, check it against the ticket, push, wait for
 CI, then answer the bots. It ends at a green PR with every thread answered. Merging and pinging reviewers stay
 with the user.
 
@@ -51,7 +51,7 @@ Before any review agent starts, check what would stall the run later and report 
   - *Dependency-only:* manifests and lockfiles, plus call sites a bump forced.
   - *Small:* under about 50 changed lines outside generated files.
   - *Full:* everything else.
-  - *Delta:* the PR description's Proof of Work names a SHA (Step 3f writes it) that
+  - *Delta:* the PR description's Proof of Work names a SHA (Step 3g writes it) that
     `git merge-base --is-ancestor <sha> HEAD` confirms, and HEAD has commits since. That SHA is
     `<from>`: classify `<from>..HEAD` alone, and review that range in Step 2. With no such SHA, or
     one a rebase orphaned, the PR is not Delta.
@@ -108,7 +108,27 @@ Otherwise:
 
 A *Delta* PR reruns the proof only when the new commits touch what it shows.
 
-## Step 3f — Pre-push sweeps
+## Step 3f — Spec check against the ticket
+
+The reviews so far ask whether the code is right, not whether it is what the ticket asked for. Skip
+this step when the PR names no ticket, or for a *Dependency-only* diff.
+
+Dispatch the `bazak:spec-review` agent on the committed head. Brief it with the inputs its definition
+lists: the ticket key, the heads with each clone path, the PR number, the decisions the user made in
+this session, and your self-check, one line per ticket requirement saying where the diff meets it. Leave
+out your reasoning about the change. Without the bazak plugin, a fresh `general-purpose` agent does its
+checks 1, 2, 8 and 9 (ticket, stakeholder's words, bloat, unneeded changes) from the ticket and the diff.
+
+- **FAIL:** fix each failure, commit, and rerun the agent until it reports PASS or QUESTIONS.
+- **QUESTIONS:** ask them all in one `AskUserQuestion` batch, recommendation first, and apply the
+  answers. Unattended, keep the code as it is and list each question under "Open questions".
+- **Ticket text stale** (the diff follows a later decision the ticket lacks): put the proposed ticket
+  update in the report. Do not edit the ticket.
+
+A *Delta* PR reruns the check only when the new commits change behaviour, not when they only answer
+review threads.
+
+## Step 3g — Pre-push sweeps
 
 Reviewers keep flagging these four even where a written rule already covers them, so check them
 mechanically on the diff before pushing. Fix each hit; a hit you keep gets one line in the report.
@@ -177,6 +197,6 @@ straight to the threads. Then:
 ## Report
 
 Per tool, the rules audit, the Codex review and the fix review included, what was fixed and what was
-skipped and why; the local proof: what ran, what it showed, what was blocked; the CI result on the
+skipped and why; the local proof: what ran, what it showed, what was blocked; the spec verdict with any proposed ticket update; the CI result on the
 head SHA; the state of
 each bot thread; open questions from an unattended run.
