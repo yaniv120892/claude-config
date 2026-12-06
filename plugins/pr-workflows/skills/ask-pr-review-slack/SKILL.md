@@ -34,7 +34,7 @@ For each PR, one call gets everything the gate and the message need:
 
 ```bash
 gh pr view <number> --repo <owner>/<repo> \
-  --json number,title,body,url,headRefName,baseRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup
+  --json number,title,body,url,headRefName,headRefOid,baseRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup
 ```
 
 Unanswered review threads need GraphQL — `gh pr view` cannot report them. A thread is
@@ -60,6 +60,15 @@ query($owner:String!,$repo:String!,$n:Int!){
 - zero unanswered review threads — every thread has a reply from the PR author; it does not
   have to be resolved, the reviewer resolves their own threads when they re-review
 - `reviewDecision` is not `APPROVED` (already approved — confirm they still want it sent)
+- the body has a `## Self-check` heading that names the current head. This exits 0 when it does:
+
+  ```bash
+  gh pr view <number> --repo <owner>/<repo> --json body,headRefOid \
+    | jq -e '.headRefOid as $sha | .body | contains("## Self-check — `" + $sha + "`")'
+  ```
+
+A missing or stale self-check is the one failure the user cannot override. Refuse to send,
+including follow-ups (§4), and tell them to rerun `pr-workflows:pr-polish` Step 7 on the head.
 
 `mergeStateStatus: BLOCKED` is **not** a failure here. In this org it usually means
 "awaiting approval", which is exactly why the message is being sent.
