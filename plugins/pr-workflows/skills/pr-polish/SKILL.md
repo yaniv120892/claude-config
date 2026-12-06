@@ -7,8 +7,8 @@ description: Use to run the full review battery on a pull request you authored, 
 
 One pass over a PR you own: review and simplify it, fix every finding, audit the result against your rules, prune comments,
 get a Codex review and fix what holds up, prove the change on a local stack, check it against the ticket, push, wait for
-CI, then answer the bots. It ends at a green PR with every thread answered. Merging and pinging reviewers stay
-with the user.
+CI, answer the bots, then write the author self-check for the final head. It ends at a green PR with every
+thread answered and a self-check that names its head SHA. Merging and pinging reviewers stay with the user.
 
 **Announce at start:** "I'm using the pr-polish skill."
 
@@ -194,9 +194,44 @@ straight to the threads. Then:
   each Qodo thread it fixed or answered. Return to Step 5 after the last push.
 - None: say so.
 
+## Step 7 — Author self-check
+
+Reviewers send a PR back unread without one, and only for its final head. Run this step last, on
+`git rev-parse HEAD` after the last push, once CI on that SHA has finished. Every later push makes it
+stale, including one from `address-pr-feedback`, so rerun it then. `ask-pr-review-slack` refuses to send
+while the section names another SHA. A draft PR gets `gh pr ready` only after this step.
+
+Write a `## Self-check` section at the end of the PR body with `gh pr edit <n> --body-file`. When one
+exists, replace it and leave the rest of the body as it is. Write only evidence, at most one line per row:
+a fact and its source. Leave out narrative and anything that restates the diff.
+
+```markdown
+## Self-check — `<full head SHA>`
+- **Patterns:** mirrors `<existing file>`; deviations: none | <each, with its reason>
+- **Ticket scope:** <KEY> <met>/<total> requirements, spec-review <verdict>; outside the ticket: none | <item>
+- **Decisions:** <decision> → `<file:line>`, one per decision the ticket records
+- **Checks on this SHA:** <check> ✓ (<run link>); local: <command> ✓
+- **Numbers:** <claim> ← `<source file or command>`, one per number in the body
+- **Workflows, callers, consumers:** <name> — <how verified on this SHA> | **after apply:** <check, owner>
+```
+
+- **Patterns:** the existing file or module the change follows, and the Step 2 rules audit result.
+- **Ticket scope** comes from Step 3f. Drop the Decisions row when the ticket records no decisions. With
+  no ticket, write `no ticket`.
+- **Checks:** only checks that ran on this SHA. Read them from `gh pr checks <n> --json name,state,link`
+  after confirming `headRefOid` equals the SHA. Name a local run only if it ran on this SHA (Step 3g).
+- **Numbers:** trace every figure in the body (plan counts, sizes, durations, counts) to the file or
+  command output it came from. Source a figure that has no source, or delete it.
+- **Workflows, callers, consumers:** list every changed workflow under `.github/workflows/`, every caller
+  of a changed shared workflow, action, module or function (`rg` the `uses:`, `source =` or import), and
+  every consumer in another repo (`gh search code`). Verify each one before ready: a run on this SHA
+  (`workflow_dispatch` or the PR run), `actionlint`, or a plan per calling root. Something that can only
+  be verified after merge or apply goes in an explicit **after apply** entry with the check and its
+  owner. When the diff touches none of these, write `none`.
+
 ## Report
 
 Per tool, the rules audit, the Codex review and the fix review included, what was fixed and what was
 skipped and why; the local proof: what ran, what it showed, what was blocked; the spec verdict with any proposed ticket update; the CI result on the
 head SHA; the state of
-each bot thread; open questions from an unattended run.
+each bot thread; the self-check SHA and any **after apply** entries; open questions from an unattended run.
