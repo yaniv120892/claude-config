@@ -59,6 +59,21 @@ otherwise skip silently:
 cmux send --surface "$CMUX_SURFACE_ID" "/rename <name>" && cmux send-key --surface "$CMUX_SURFACE_ID" Enter
 ```
 
+**Open every target in the cmux browser** so the reader can follow along. Inside
+cmux only, open each PR as its own browser tab in the current workspace, in
+parallel, and skip silently outside cmux:
+
+```bash
+cmux new-surface --type browser --url <PR url>
+```
+
+**Give the reader the context first** — before any agent is dispatched, as your
+first output of the review. One line per PR, from `gh pr view <n> --repo <slug>
+--json title,body,author,headRefName` (and the ticket title when the branch or
+title carries a key): `**<repo>#<n>** (<author>) — <what changes and why, in one
+sentence>`. Short and plain; no findings, no verdicts, no tables. The reader
+starts thinking about the PRs from this, while the agents run.
+
 ## Step 2 — Dispatch one subagent per PR, in parallel
 
 Send all `Agent` calls in a **single message** so they run concurrently.
@@ -244,8 +259,9 @@ The others' results still stand — never re-run the whole batch.
 
 ## Step 3 — Merge into one report
 
-Open with an **About** section per PR, written while the agents run, so the
-reader knows what the change is for before weighing any finding against it:
+Open with an **About** section per PR — the one-line context from Step 1
+grown to what the report needs, so the reader knows what the change is for
+before weighing any finding against it:
 
 - **What it does** — two or three sentences from the PR body and file list:
   the change, why it exists, and any follow-up PR it says it unblocks.
