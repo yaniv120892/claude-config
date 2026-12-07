@@ -19,16 +19,16 @@ test('flattens a bot message whose text sits in attachments and blocks', () => {
   assert.equal(text, 'High error rate\nbilling-api 5xx > 5%\nenv: prod\nSee https://grafana.example/d/1')
 })
 
-test("forwards another person's PR link, and never my own", () => {
-  const event = { type: 'message', channel: 'C0REVIEWS1', ts: '1700000000.000200', user: 'U2', text: 'review <https://github.com/acme/app/pull/12|this>' }
+test("forwards another person's PR link sent in a DM, and never my own", () => {
+  const event = { type: 'message', channel: 'D0DM00001', channel_type: 'im', ts: '1700000000.000200', user: 'U2', text: 'review <https://github.com/acme/app/pull/12|this>' }
   const forwarded = relevantMessage({ event, selfUserId: 'U1', alertChannelIds: ALERTS })
   assert.equal(forwarded?.text, 'review https://github.com/acme/app/pull/12')
   assert.equal(forwarded?.isAlertChannel, false)
   assert.equal(relevantMessage({ event, selfUserId: 'U2', alertChannelIds: ALERTS }), null)
 })
 
-test('a PR link posted inside a thread names the thread it sits in, so a reply joins it', () => {
-  const event = { type: 'message', channel: 'C0REVIEWS1', ts: '1.5', thread_ts: '1.2', user: 'U2', text: 'https://github.com/acme/app/pull/12' }
+test('a PR link in a DM thread names the thread it sits in, so a reply joins it', () => {
+  const event = { type: 'message', channel: 'D0DM00001', channel_type: 'im', ts: '1.5', thread_ts: '1.2', user: 'U2', text: 'https://github.com/acme/app/pull/12' }
   assert.equal(relevantMessage({ event, selfUserId: 'U1', alertChannelIds: ALERTS })?.threadTs, '1.2')
   const topLevel = { ...event, thread_ts: undefined }
   assert.equal(relevantMessage({ event: topLevel, selfUserId: 'U1', alertChannelIds: ALERTS })?.threadTs, '1.5')
@@ -61,6 +61,14 @@ test("keeps a bot's blocks beside its one-line text", () => {
     blocks: [{ type: 'section', text: { type: 'mrkdwn', text: 'service: billing-api' } }],
   })
   assert.equal(text, '[Triggered] High error rate\nservice: billing-api')
+})
+
+test('leaves out a PR link posted in a channel or group DM, top-level or in a thread', () => {
+  const link = 'https://github.com/acme/app/pull/12'
+  const channel = { type: 'message', channel: 'C0REVIEWS1', channel_type: 'channel', ts: '1.2', user: 'U2', text: link }
+  assert.equal(relevantMessage({ event: channel, selfUserId: 'U1', alertChannelIds: ALERTS }), null)
+  assert.equal(relevantMessage({ event: { ...channel, thread_ts: '1.1' }, selfUserId: 'U1', alertChannelIds: ALERTS }), null)
+  assert.equal(relevantMessage({ event: { ...channel, channel: 'G0GROUP001', channel_type: 'mpim' }, selfUserId: 'U1', alertChannelIds: ALERTS }), null)
 })
 
 test("leaves out a bot's PR notice and a reply in an alert's thread", () => {

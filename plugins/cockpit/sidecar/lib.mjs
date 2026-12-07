@@ -64,7 +64,8 @@ export function permalinkOf(workspaceUrl, channel, ts) {
  * What the mod is told of an event, or null for one it has no use for. In an
  * alert channel that is each top-level message someone else posted: a reply in
  * an alert's thread is discussion, not a new alert. Elsewhere it is a PR link
- * a person posted: a bot's "PR opened" notice is not a request to review.
+ * a person sent in a DM: a channel's PR link is not addressed to me, and a bot's
+ * "PR opened" notice is not a request to review.
  */
 export function relevantMessage({ event, selfUserId, alertChannelIds }) {
   if (event?.type !== 'message' || !MESSAGE_SUBTYPES.has(event.subtype)) return null
@@ -74,7 +75,8 @@ export function relevantMessage({ event, selfUserId, alertChannelIds }) {
   const isAlertChannel = alertChannelIds.has(event.channel)
   const isTopLevel = event.thread_ts === undefined || event.thread_ts === event.ts
   const isFromPerson = typeof event.user === 'string' && event.bot_id === undefined && event.subtype !== 'bot_message'
-  const isRelevant = isAlertChannel ? isTopLevel : isFromPerson && mentionsPullRequest(text)
+  const isDirectMessage = event.channel_type === 'im'
+  const isRelevant = isAlertChannel ? isTopLevel : isDirectMessage && isFromPerson && mentionsPullRequest(text)
   if (!isRelevant) return null
   const threadTs = typeof event.thread_ts === 'string' ? event.thread_ts : event.ts
   return { channel: event.channel, user: event.user ?? null, botName: event.username ?? null, ts: event.ts, threadTs, text, isAlertChannel }
