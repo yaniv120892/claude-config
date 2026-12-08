@@ -134,6 +134,20 @@ gh pr review <NUMBER> --approve --repo <slug>
 A PR with an unfixed comment or a new finding waits: report it and approve only
 when the user says so.
 
+**Mark approval only after it is confirmed.** The approve can be denied or fail
+(a permission classifier, a 403), and a ✅ or `approved` reply sent alongside it
+tells the author something false. Run the approve on its own, then confirm
+the review state shows your `APPROVED`:
+
+```bash
+gh pr view <NUMBER> --repo <slug> --json reviews \
+  --jq '[.reviews[] | select(.author.login == "<me>") | .state] | last'
+```
+
+Only when that prints `APPROVED` send the Slack ✅ and the `approved` /
+`commented + approved` reply. Never put them in the same parallel batch as the
+approve. If the approve did not land, send no mark and tell the user.
+
 When a PR waits, send the review-ready ping before ending the turn: once, `slack_send_message` to channel `C0CLK8TE9BK` (load it through `ToolSearch`), three lines, ask first:
 
 ```

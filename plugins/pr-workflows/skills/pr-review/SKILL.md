@@ -373,7 +373,12 @@ From a Slack target, once everything has posted, reply in the thread
 ## Step 6 — Approve, only when told
 
 Never approve on your own. If the user then tells you to approve a PR, run
-`gh pr review <n> --repo <slug> --approve`. From a Slack target, react
+`gh pr review <n> --repo <slug> --approve`. Run it on its own and confirm the
+review state shows your `APPROVED` (`gh pr view <n> --repo <slug> --json
+reviews`) before any Slack mark: the approve can be denied or fail, and a ✅ or
+`approved` reply sent in the same batch would tell the author something false.
+If it did not land, send no mark and tell the user. From a Slack target, once
+it is confirmed, react
 `white_check_mark` on the parent message and reply in the thread with exactly
 `approved` — unless this round also posted comments, in which case the one
 reply is `commented + approved` (Step 5).
