@@ -68,10 +68,13 @@ Cite each finding by the rule's bold name plus `file:line`.
 Where `AGENTS.md`, rules and skill files themselves belong, and whether they
 load, is a separate agent's job (`instruction-files.md`). Do not check it here.
 
-The names that recur most, as a recall prompt only: Always Use Braces, Avoid
-TypeScript `as` Casts, Explicit Class Access Modifiers, No Abbreviated
-Identifiers, Self-Documenting Code Over Comments, Public-First Method Ordering,
-Fix ESLint Issues Instead of Suppressing, Conventional Commits.
+The names that recur most, as a recall prompt only: Avoid TypeScript `as` Casts,
+Explicit Class Access Modifiers, No Abbreviated Identifiers, Self-Documenting
+Code Over Comments, Fix ESLint Issues Instead of Suppressing, Conventional Commits.
+
+Do not report these three; the reviewer judged them too small to post: **Always
+Use Braces**, **Public-First Method Ordering**, and the casing of the repo short
+name in the PR title (`DAL` vs `dal`).
 
 ## 4. Correctness — ranked HIGH / MEDIUM / LOW
 
