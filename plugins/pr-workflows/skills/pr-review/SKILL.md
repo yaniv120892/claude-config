@@ -25,14 +25,26 @@ stands for the PRs in its thread. `channel_id` is the segment after `archives/`;
 `ts` is the digits after `p` with a `.` inserted six from the end
 (`p1793262604241709` → `1793262604.241709`). Read the thread with
 `slack_read_thread` and take every PR URL in the parent message and replies as a
-target. Then load `slack_add_reaction` through `ToolSearch` and react `eyes` on
-the parent message, so the asker sees the review has started. Keep `channel_id`
-and `ts` — Steps 5 and 6 report back to that thread. A plain PR target touches
-no Slack.
+target, once each: the parent and a reply often name the same PR, so dedupe by
+`owner/repo#n`. Keep `channel_id` and `ts` — Steps 5 and 6 report back to that
+thread. A plain PR target touches no Slack.
 
 A thread that already holds your `commented` (or `commented + approved`) reply with another reply after it
 is a re-check, not a first review — check this before reacting. Invoke
 `pr-second-review` with the Slack link instead, and stop here.
+
+**Draft gate** — a draft PR is not ready for review. Once every target is
+resolved, read `isDraft` for all of them in one pass (`gh pr view <n> --repo
+<slug> --json isDraft`). If any is a draft, start nothing: no reaction, no
+session rename, no browser tab, no agents. From a Slack target, reply in the
+thread (`slack_send_message` with `channel_id` and `thread_ts` = `ts`) naming
+the drafts, e.g. `still draft: <repo>#<n>, <repo>#<m> — tell me when ready`; from
+a plain target, say so in one line. Then stop. When the author later answers
+that the PRs are ready, the same Slack link is a first review again: that reply
+is not your `commented`, so the re-check rule above does not apply. When no
+target is a draft, load `slack_add_reaction` through `ToolSearch` and react
+`eyes` on the parent message (Slack targets only), so the asker sees the review
+has started.
 
 A branch, the current checkout, or local changes are not targets, even when the
 user names them outright ("review my current branch"). The current branch is
@@ -60,8 +72,9 @@ cmux send --surface "$CMUX_SURFACE_ID" "/rename <name>" && cmux send-key --surfa
 ```
 
 **Open every target in the cmux browser** so the reader can follow along. Inside
-cmux only, open each PR as its own browser tab in the current workspace, in
-parallel, and skip silently outside cmux:
+cmux only, open each PR once, as its own browser tab in the current workspace,
+in parallel, and skip silently outside cmux. This is the only place the review
+opens tabs, so do not open them anywhere else:
 
 ```bash
 cmux new-surface --type browser --url <PR url>
