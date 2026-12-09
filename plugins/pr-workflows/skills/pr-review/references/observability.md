@@ -90,11 +90,11 @@ Return this section, nothing else:
 ```markdown
 ### G. Observability — <owner/repo>#<n>
 
-| tag | severity | file:line | comment |
-| G1 | HIGH | src/x.ts:42 | Renames log `upstream timeout` → `gw timeout`; `gateway-monitoring.tf:31` filters on the old text, so the timeout alert goes silent. |
+| tag | Level | Type | Found by | File : line | Issue | Solution |
+| G1 | HIGH | Bug | Observability | src/x.ts:42 | Renames log `upstream timeout` → `gw timeout`; `gateway-monitoring.tf:31` filters on the old text, so the timeout alert goes silent. | Keep the old text or update the filter. |
 ```
 
-Severity: HIGH breaks an existing alert/dashboard or leaks PII/secrets; MEDIUM
+Level (`HIGH`/`MED`/`LOW`/`NIT`), Type `Bug` or `Question`, Found by `Observability`: HIGH breaks an existing alert/dashboard or leaks PII/secrets; MED
 leaves a new failure path invisible; LOW is missing context on an existing log
 or an event that would answer a real question. Same comment form as
 `rubric.md`'s comment contract; a code fix goes in a `suggestion` block below

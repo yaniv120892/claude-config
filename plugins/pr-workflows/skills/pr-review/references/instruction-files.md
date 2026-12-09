@@ -77,12 +77,12 @@ One row per finding, nothing else. Write `None` when there are none.
 
 ````markdown
 ### Instruction files — <owner/repo>#<n>
-| severity | check | file:line | comment |
-| LOW | Placement | AGENTS.md:477 | 17-line pinned-dependency table is needed only when editing `package.json`. Move it to `.claude/rules/pinned-dependencies.md` with `paths: ['package.json']` and leave a one-line pointer. |
-| MEDIUM | Glob matches nothing | .claude/rules/queries.md:3 | `src/domain/**` matches no file (the directory is `src/domains/`), so this rule never loads. Fix the glob. |
+| # | Level | Type | Found by | File : line | Issue | Solution |
+| 1 | LOW | Style | Instruction files | AGENTS.md:477 | Placement: a 17-line pinned-dependency table is needed only when editing `package.json`. | Move it to `.claude/rules/pinned-dependencies.md` with `paths: ['package.json']` and leave a one-line pointer. |
+| 2 | MED | Bug | Instruction files | .claude/rules/queries.md:3 | Glob matches nothing: `src/domain/**` matches no file (the directory is `src/domains/`), so this rule never loads. | Fix the glob. |
 ````
 
 The comment contract in `rubric.md` applies: two sentences, the consequence
-first, then the fix. Severity is LOW, except a glob that matches nothing or a
-pointer that does not resolve, which is MEDIUM: those silently drop guidance
+first, then the fix. Level is LOW, except a glob that matches nothing or a
+pointer that does not resolve, which is MED: those silently drop guidance
 the author believes is live.

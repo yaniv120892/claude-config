@@ -83,11 +83,11 @@ Return this section, nothing else:
 
 ````markdown
 ### H. Reuse & alignment — <owner/repo>#<n>
-| tag | severity | file:line | comment |
-| H1 | MEDIUM | src/domains/zap/zap.client.ts:30 | Re-implements `withRetry` from `src/common/http/retry.ts:12`; call it instead so zap gets the same backoff and logging as the other domains. |
+| tag | Level | Type | Found by | File : line | Issue | Solution |
+| H1 | MED | Reuse | Reuse & alignment | src/domains/zap/zap.client.ts:30 | Re-implements `withRetry` from `src/common/http/retry.ts:12`, so zap drifts from the other domains' backoff and logging. | Call `withRetry`. |
 ````
 
-Severity: MEDIUM when the copy will drift into a real bug (a fix applied in one
+Level (`MED`/`LOW`/`NIT`), Type `Reuse`, Found by `Reuse & alignment`: MED when the copy will drift into a real bug (a fix applied in one
 place, not the other) or the divergence breaks a shared contract; LOW otherwise.
 Never HIGH — if the duplication already is a bug, it is a correctness finding
 and belongs to the rubric. Same comment form as `rubric.md`'s comment contract;
