@@ -199,13 +199,24 @@ straight to the threads. Then:
 Reviewers send a PR back unread without one, and only for its final head. Run this step last, on
 `git rev-parse HEAD` after the last push, once CI on that SHA has finished. Every later push makes it
 stale, including one from `address-pr-feedback`, so rerun it then. `ask-pr-review-slack` refuses to send
-while the section names another SHA. A draft PR gets `gh pr ready` only after this step.
+while the comment names another SHA. A draft PR gets `gh pr ready` only after this step.
 
-Write a `## Self-check` section at the end of the PR body with `gh pr edit <n> --body-file`. When one
-exists, replace it and leave the rest of the body as it is. Write only evidence, at most one line per row:
-a fact and its source. Leave out narrative and anything that restates the diff.
+Post the self-check as one PR comment whose first line is `<!-- pr-polish:self-check -->`, and edit that
+comment in place on every rerun. A comment rather than the body keeps the description within
+`writing-pr-description`'s budget and leaves the self-check out of a squash commit's message.
+
+```bash
+id=$(gh api "repos/{owner}/{repo}/issues/<n>/comments" --paginate \
+  --jq '.[] | select(.body | startswith("<!-- pr-polish:self-check -->")) | .id' | head -1)
+if [ -n "$id" ]; then gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$id" -F body=@self-check.md
+else gh pr comment <n> --body-file self-check.md; fi
+```
+
+Remove any `## Self-check` section an older run left in the PR body. Write only evidence, at most one
+line per row: a fact and its source. Leave out narrative and anything that restates the diff.
 
 ```markdown
+<!-- pr-polish:self-check -->
 ## Self-check — `<full head SHA>`
 - **Patterns:** mirrors `<existing file>`; deviations: none | <each, with its reason>
 - **Ticket scope:** <KEY> <met>/<total> requirements, spec-review <verdict>; outside the ticket: none | <item>

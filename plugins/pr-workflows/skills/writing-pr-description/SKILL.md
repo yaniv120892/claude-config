@@ -124,8 +124,6 @@ Read any whose name is about proof, evidence, QA, or PR descriptions. A repo ski
 
 Leave a blank line after `<summary>` and before `</details>`, or GitHub renders the headings inside as plain text.
 
-A `## Self-check` section at the end belongs to `pr-polish` Step 7. Keep it word for word when rewriting the body.
-
 `## What changes` and `## Visualization` are **required** in the full structure, including on each PR of a stack. In a stack, "before" is the PR's own base, not `main`. With a repo template, append both after the template's sections when no slot fits them.
 
 Add an optional section (`## Performance`, `## Migration`, `## Risk`) inside Reviewer details, only when the change raises a question the reviewer will otherwise ask; one is the usual maximum. A risk the merger must not miss is the one-line visible note instead. A `## Summary` beside `## Motivation`, or `## Notes`, `## Prerequisites` and `## Reviewer attention` side by side, repeat each other.
