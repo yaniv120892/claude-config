@@ -72,12 +72,18 @@ cmux send --surface "$CMUX_SURFACE_ID" "/rename <name>" && cmux send-key --surfa
 ```
 
 **Open every target in the cmux browser** so the reader can follow along. Inside
-cmux only, open each PR once, as its own browser tab in the current workspace,
-in parallel, and skip silently outside cmux. This is the only place the review
-opens tabs, so do not open them anywhere else:
+cmux only, open exactly one tab per distinct PR (dedupe by `owner/repo#n`, so a
+link repeated in the Slack message or its thread opens once), in the current
+workspace, and skip silently outside cmux. This is the only place the review
+opens tabs, so do not open them anywhere else. `new-surface` has no position
+flag and appends at the far end, so move each tab next to this session's
+terminal with `reorder-surface`; open the targets one after another, last
+first, so they end up in the message's order:
 
 ```bash
-cmux new-surface --type browser --url <PR url>
+pane=$(cmux --json list-panes | jq -r --arg s "$CMUX_SURFACE_ID" '.panes[] | select(.surface_ids | index($s)) | .ref' | head -1)
+tab=$(cmux new-surface --type browser --url <PR url> --pane "$pane" --json | jq -r .surface_ref)
+cmux reorder-surface --surface "$tab" --after "$CMUX_SURFACE_ID"
 ```
 
 **Give the reader the context first** — before any agent is dispatched, as your
@@ -328,8 +334,16 @@ to the report rather than smoothing it over.
 
 ## Step 4 — One approval for the batch
 
-Before asking, send the review-ready ping (below), then end with:
+Before asking, send the review-ready popup and ping (below), then end with:
 `Post <N> comments across <M> PRs? (y/n)`
+
+**Review-ready popup** — inside cmux only (`$CMUX_SURFACE_ID` set; otherwise skip silently), so the user sees it without watching the terminal:
+
+```bash
+cmux notify --title "Review ready: <repo>#<n>" --body "<N> findings, waiting for your decision: comment / approve / drop"
+```
+
+For several PRs, name the first and count the rest in the title (`<repo>#<n> +<M-1> more`) and give the total in the body. With nothing to decide (no findings), send the same popup titled `Review done: <repo>#<n>` with body `no findings, nothing to post`.
 
 **Review-ready ping** — the user often starts a review and comes back hours later, so tell them it is waiting. Post once with `slack_send_message` to channel `C0CLK8TE9BK`, three lines, ask first:
 
@@ -339,7 +353,7 @@ Review ready, decide: comment / approve / drop
 <one line: the finding that matters most>
 ```
 
-Skip it only when there is nothing to decide (no findings and the user already said to approve).
+Skip the Slack ping only when there is nothing to decide (no findings and the user already said to approve). The popup is sent either way.
 
 Wait. Nothing posts before an explicit yes.
 
