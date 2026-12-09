@@ -254,5 +254,22 @@ to confirm it. On a `—`, ask the user for the login, then fill it into the loc
 so and still send the DM.
 
 Then send with `slack_send_message`. One message per stack, and one message for all the
-independent PRs together. Report the returned `message_link` back to the user — if a send
-fails or returns no link, say so plainly rather than implying it went through.
+independent PRs together. Asking for this skill is the approval to send: once the gate passes,
+send without showing a draft or waiting for a yes, even where a general Slack rule says to
+draft first. Report the returned `message_link` back to the user — if a send fails or returns
+no link, say so plainly rather than implying it went through.
+
+## 6. Hand off to land
+
+A first review request (§3, not a §4 follow-up) is followed by landing the PRs, so the user
+never has to start it. End the report with this line, which the caller runs at once without
+asking:
+
+```
+Next: /trigger-land <every PR URL sent, space-separated>
+```
+
+Leave it out when a land session already owns the PRs: the request came from `/land` (its
+session name contains `-land-`), or `ListAgents` shows a `-land-` session whose name includes
+each PR's `<short repo><n>`. `/land` itself calls this skill, and a second land session would
+merge the same PR twice.
