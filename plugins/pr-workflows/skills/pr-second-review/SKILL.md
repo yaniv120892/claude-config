@@ -140,7 +140,9 @@ gh pr review <NUMBER> --approve --repo <slug>
 ```
 
 A PR with an unfixed comment or a new finding waits: report it and approve only
-when the user says so.
+when the user says so. When they do, approve at once: their word is the decision,
+so pending or red CI does not hold it back. Name the CI state in one line
+afterwards.
 
 **Mark approval only after it is confirmed.** The approve can be denied or fail
 (a permission classifier, a 403), and a ✅ or `approved` reply sent alongside it
