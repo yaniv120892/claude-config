@@ -278,59 +278,67 @@ The others' results still stand — never re-run the whole batch.
 
 ## Step 3 — Merge into one report
 
-Open with an **About** section per PR — the one-line context from Step 1
-grown to what the report needs, so the reader knows what the change is for
-before weighing any finding against it:
+The report has one fixed skeleton. Every review, every PR, every round fills the
+same fields in the same order, so the reader learns where to look once. Say
+nothing to the user while agents run — no per-agent recap, no partial findings;
+the merged report is the first thing after the Step 1 context line.
 
-- **What it does** — two or three sentences from the PR body and file list:
-  the change, why it exists, and any follow-up PR it says it unblocks.
-- **Ticket** — the issue key in the title or branch, read from the tracker:
-  its title and goal, its status and assignee, and where this PR sits among the
-  other PRs attached to it. Say so when the PR implements only a slice of the
-  ticket, or something adjacent to its headline. No key → say there is none.
+Each agent already returns rows in the table's columns (see `rubric.md`'s
+output contract), so copy them: add the `#`, sort, and merge duplicates.
 
-```bash
-gh pr view <n> --repo <slug> --json title,body,author,headRefName
-```
+````markdown
+**<repo>#<n>** — <PR title>
+
+| | |
+|---|---|
+| **What it does** | <two or three sentences from the PR body and file list: the change, why, any follow-up it unblocks> |
+| **Added** | <new code, files, copy, tests> |
+| **Removed** | <deleted code, files, behaviour> |
+| **Infra changes** | <...> |
+| **DB changes** | <...> |
+| **Redis changes** | <...> |
+| **Agent changes** | <...> |
+
+| # | Level | Type | Found by | File : line | Issue | Solution |
+|---|---|---|---|---|---|---|
+| 1 | MED | Unverified UI | UI render | src/x.tsx:89 | <what fails, consequence first> | <the fix> |
+
+**Verdict:** <NOT YET | SAFE TO MERGE> — <one line: what must happen first>
+Not posting: <one line: what was dropped and why, or "nothing">
+````
+
+The header carries these seven fields and nothing else: no author, ticket, head
+SHA, CI line or agent count. Fill Infra, DB, Redis and Agent from the PR's file
+list and diff (Terraform/Helm/Docker/CI config; migrations and schema; Redis
+reads and writes; Mastra and tenant agent code, prompts, tools). A PR that
+touches none writes `None` plus the basis (`None. Platform UI files only.`,
+`None. No migration files.`); a field is never left out.
+
+The table lists exactly the comments Step 5 will post, one row each:
+
+- **Level** — `HIGH`, `MED`, `LOW`, `NIT`, sorted in that order.
+- **Type** — one of `Bug`, `Test gap` (any comment asking for a committed spec),
+  `Unverified UI`, `Reuse`, `Copy`, `Style`, `Question`.
+- **Found by** — the agent: `Code review`, `Built-in review`, `Reuse & alignment`,
+  `UI render`, `Observability`, `Instruction files`. Two agents on the same
+  file:line is one row, `A + B`, with the rubric agent's text.
+- **Issue** and **Solution** — the comment's failure sentence(s) and its fix. A
+  finding with no concrete fix has Type `Question` and the question as Issue.
+
+A batch of PRs opens with an overview table, then one block above per PR:
 
 ```markdown
-## Review — <N> pull requests
-
-### About
-**<owner/repo>#<n>** — <what it does>. Ticket <KEY> "<title>": <how this PR serves it>.
-
-| PR  | Severity | file:line | Issue | Fix |
-| --- | -------- | --------- | ----- | --- |
+| PR | About | Comments | Verdict |
+|---|---|---|---|
+| <repo>#<n> | <one line> | <count by level> | NOT YET |
 ```
 
-One table, sorted HIGH → MEDIUM → LOW across every PR, so the worst thing in
-the batch is the first row regardless of which PR it came from. It holds both
-the rubric agent's correctness findings and the built-in review's
-findings (`/code-review` or `codex review`): where both flag the same file:line, keep one row with the rubric
-agent's comment text. Then:
+A PR with nothing to post gets the header, an empty table row `None`, and its verdict.
 
-- **Rule violations** — a separate table. A style violation is not a bug, and
-  mixing them buries the bugs.
-- **Instruction files** — a separate table, only for PRs that got the
-  instruction-file agent: placement, globs that match nothing, dangling pointers, skill
-  descriptions.
-- **Docs alignment** — per PR: Notion page, what the diff contradicts, one line
-  on what to update.
-- **Reuse & alignment** — a separate table: what the diff duplicates (with
-  the existing `path:line` to use instead), logic to generalize, and where it
-  diverges from its sibling flows. Then each PR's line naming the flows compared.
-- **UI render** — a separate table, only for PRs that got the UI-render
-  agent: clipped or overflowing elements with their measured sizes, then each
-  PR's line naming the widths and locales rendered — or what blocked rendering.
-- **Observability** — a separate table: missing logs, events to add, and
-  existing events or log lines whose consumers (alerts, insights) the diff
-  breaks. Then each PR's line naming which consumers were checked.
-- **CI** — per PR: which jobs, which commit, green or not. Say plainly when you
-  could not verify.
-- **Verdict** — one line per PR.
-
-Report faithfully. If a subagent could not verify something, carry that through
-to the report rather than smoothing it over.
+Docs-alignment findings (a general note, not a line comment) and rule violations
+the rubric filed under B are rows too, Type `Style`, File `PR` when no line fits.
+CI state and a stalled or unverifiable check go in the verdict line: say plainly
+when you could not verify, rather than smoothing it over.
 
 ## Step 4 — One approval for the batch
 
@@ -374,9 +382,26 @@ Pass each PR's head SHA — the one you resolved in step 2 — as `--head-sha`. 
 batch posts many comments per PR, and without it every single one pays for its
 own `gh pr view`.
 
-Post each subagent's comment text as-is — it already follows the comment
-contract in `references/rubric.md`, and rewording it here loses the file:line
-anchoring that contract exists to produce.
+Every comment has the same shape: a small table, then the failure sentence(s)
+and any suggestion block. Build it from the report row — Level spelled out
+(`HIGH`, `MEDIUM`, `LOW`, `NIT`), Type, Found by, and the Solution as the Fix:
+
+```markdown
+| | |
+|---|---|
+| **Level** | MEDIUM |
+| **Type** | Bug |
+| **Found by** | Code review |
+| **Fix** | <one line> |
+
+<failure sentence(s), consequence first>
+
+<optional question, or a suggestion block>
+```
+
+Use the agent's comment text for the sentences as-is; rewording loses the
+file:line anchoring the comment contract in `references/rubric.md` exists to
+produce.
 
 From a Slack target, once everything has posted, reply in the thread
 (`slack_send_message` with `channel_id` and `thread_ts` = `ts`) with exactly

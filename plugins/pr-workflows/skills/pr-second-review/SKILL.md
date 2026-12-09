@@ -42,7 +42,7 @@ Agent({
 })
 ```
 
-Relay each status table to the user, then continue with Step 6 yourself.
+Hold each status table for the report and continue with Step 6 yourself; show the user nothing until the merged report.
 
 ## Step 1 — Fetch metadata and all review threads in parallel
 
@@ -90,14 +90,16 @@ To read a file at HEAD:
 gh api "repos/<slug>/contents/<PATH>?ref=<HEAD_SHA>" --jq '.content' | base64 -d | cat -n
 ```
 
-## Step 4 — Present a status table to the user
+## Step 4 — Build the Round 1 comments table
 
-| #   | Comment (truncated)  | Resolved?       | Actually fixed? |
-| --- | -------------------- | --------------- | --------------- |
-| 1   | Missing `public` on… | ✅ by me        | ✅ Yes          |
-| 2   | Counter duplication… | ⚠️ by developer | ✅ Yes          |
-| 3   | Misleading name…     | 🔴 open         | ✅ Yes          |
-| 4   | Test missing assert… | ⚠️ by developer | ❌ No           |
+The subagent returns this table; it goes into the final report (Step 6), not to
+the user on its own. One row per comment you posted, with the Level and Type
+from the comment's own table:
+
+| #   | Level | Type     | File : line | Comment (truncated)  | Resolved?       | Actually fixed? |
+| --- | ----- | -------- | ----------- | -------------------- | --------------- | --------------- |
+| 1   | LOW   | Bug      | src/x.ts:12 | Missing `public` on… | ✅ by me        | ✅ Yes          |
+| 2   | MED   | Test gap | src/y.ts:40 | Test missing assert… | ⚠️ by developer | ❌ No           |
 
 If any comment is **not actually fixed** — regardless of who resolved it — say so clearly; the PR is not approvable this round.
 
@@ -118,6 +120,12 @@ The fixes are new code, and the first round can have missed things. Invoke the
 the Slack link, which would send it back here — plus one line: "Second round:
 the comments in this table are already verified; raise only new findings", with
 each PR's Step 4 table.
+
+The report uses `pr-review` Step 3's skeleton unchanged: the header with its
+seven fixed facts, the table of new comments to post (`None` when there are
+none), then the verdict. A second round adds one block between the header and
+that table: the **Round 1 comments** table from Step 4, so the reader sees
+what was fixed before what is new.
 
 `pr-review` merges its report, asks once, and posts on yes. From a Slack target,
 hold the thread reply until Step 7 settles approval — the round gets one reply.

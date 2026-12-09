@@ -230,12 +230,19 @@ A suggestion block that deletes a line is an **empty** ` ```suggestion ` block �
 that is correct GitHub syntax, not a mistake.
 
 If you cannot state a concrete fix, the finding is a question, not a comment —
-put it under Questions instead.
+make it Type `Question` instead.
 
 ## Output contract
 
 Return exactly the sections below, nothing else. No summary of the PR's
-purpose, no restatement of what the diff does.
+purpose, no restatement of what the diff does. Rows come back already in the
+report's columns so the orchestrator copies them without reformatting.
+
+- **Type** is one of `Bug`, `Test gap` (any comment asking for a committed
+  spec), `Unverified UI`, `Reuse`, `Copy`, `Style`, `Question`.
+- **Found by** is `Code review` for every row you return.
+- **Level** is `HIGH`, `MED`, `LOW` or `NIT`. A finding with no concrete fix is
+  Type `Question`, and the question is the Issue.
 
 A fenced block cannot live inside a table cell — it renders as literal `\n` and
 `<br>`. So the table carries the prose sentence only, and any finding with a
@@ -244,8 +251,8 @@ table. Tag only the findings that have one.
 
 ````markdown
 ### A. Correctness — <owner/repo>#<n>
-| tag | severity | file:line | comment (comment-contract form) |
-| A1 | HIGH | src/x.ts:42 | Unbounded — `findMany` with no `take` scans the whole table as tenants grow. |
+| tag | Level | Type | Found by | File : line | Issue | Solution |
+| A1 | HIGH | Bug | Code review | src/x.ts:42 | Unbounded — `findMany` with no `take` scans the whole table as tenants grow. | Add `take: 100`. |
 
 **A1** — src/x.ts:42
 ```suggestion
@@ -253,7 +260,7 @@ table. Tag only the findings that have one.
 ```
 
 ### B. Rule violations — <owner/repo>#<n>
-| rule | file:line | comment |
+| rule | Level | Type | Found by | File : line | Issue | Solution |
 
 ### C. Docs alignment — <owner/repo>#<n>
 | Notion page + URL | what the diff contradicts | what to update |
@@ -263,9 +270,6 @@ table. Tag only the findings that have one.
 
 ### E. Verdict
 <one line>
-
-### F. Questions
-<only findings with no concrete fix; omit the section if empty>
 ````
 
 Empty section → write `None`. Never pad a section to look thorough.

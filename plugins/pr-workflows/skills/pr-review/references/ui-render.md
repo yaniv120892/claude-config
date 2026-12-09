@@ -34,7 +34,7 @@ Flag:
 A code read finds seams; only a render clears them. Height resolution through
 layout shells, flex minimum sizes, and `[&>*]` reach are where confident reasoning
 goes wrong, so every seam matching the first three rows is a finding: measured
-when section 2 rendered it, otherwise MEDIUM, worded "unverified — render to
+when section 2 rendered it, otherwise MED, Type `Unverified UI`, worded "unverified — render to
 confirm", naming the component, its root classes, and the parent chain.
 
 ## 2. Render — when the page can run
@@ -76,11 +76,11 @@ Return this section, nothing else:
 
 ````markdown
 ### U. UI render — <owner/repo>#<n>
-| tag | severity | file:line | comment |
-| U1 | HIGH | src/insights/page.tsx:42 | Rate card renders 85px of 130px content at 1440px EN: the `h-full` chart card beside it takes the column's height and this `overflow-hidden` card shrinks. Give the chart a sized parent. |
+| tag | Level | Type | Found by | File : line | Issue | Solution |
+| U1 | HIGH | Bug | UI render | src/insights/page.tsx:42 | Rate card renders 85px of 130px content at 1440px EN: the `h-full` chart card beside it takes the column's height and this `overflow-hidden` card shrinks. | Give the chart a sized parent. |
 ````
 
-Severity: HIGH clips or hides content at a supported width or locale; MEDIUM
+Level (`HIGH`/`MED`/`LOW`/`NIT`), Found by `UI render`; Type `Bug` for a measured defect, `Unverified UI` when you could not render it. HIGH clips or hides content at a supported width or locale; MED
 overflows or misaligns without hiding content; LOW is precision or polish. Same
 comment form as `rubric.md`'s comment contract.
 
