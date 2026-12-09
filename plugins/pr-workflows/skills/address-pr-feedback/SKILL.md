@@ -147,7 +147,7 @@ against your fixes. Change every line the fixes made wrong, and add any proof a 
 such as a live check, in the description's existing sections. Edit it with
 `gh pr edit <NUMBER> --body-file <file>`, following the `writing-pr-description` skill's
 conventions. Do this before Step 6, so a reply can point to the description. The push made the
-`## Self-check` section stale: rerun `pr-polish` Step 7 on the pushed head.
+self-check comment stale: rerun `pr-polish` Step 7 on the pushed head.
 
 ## Step 6 — Ask the one gate question, then reply
 
