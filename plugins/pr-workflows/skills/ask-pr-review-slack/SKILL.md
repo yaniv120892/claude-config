@@ -1,6 +1,6 @@
 ---
 name: ask-pr-review-slack
-description: Use when asking a teammate to review a pull request over Slack DM — "ask Dana to review this PR", "send these PRs to Alex for review", "ping Sam about my MR", "nudge Dana", "tell Alex I replied", "ping him again for re-review", a PR URL paired with a person's name, or "auto-review" to hand PRs to the review bot's channel. Checks the PRs are actually review-ready before sending. Not for posting to a channel — that is post-mr-to-slack.
+description: Use when asking a teammate to review a pull request over Slack DM — "ask Dana to review this PR", "send these PRs to Alex for review", "ping Sam about my MR", "nudge Dana", "tell Alex I replied", "ping him again for re-review", a PR URL paired with a person's name, or "auto-review" to hand PRs to the review bot's channel. Sends only the PRs that are review-ready and reports the rest. Not for posting to a channel — that is post-mr-to-slack.
 model: haiku
 context: fork
 background: false
@@ -70,14 +70,16 @@ query($owner:String!,$repo:String!,$n:Int!){
         test("(^|\\n)[#*_ ]*Self-check (for|—) `?" + $sha))'
   ```
 
-A missing or stale self-check is the one failure the user cannot override. Refuse to send,
-including follow-ups (§4), and tell them to rerun `pr-workflows:pr-polish` Step 7 on the head.
+For a missing or stale self-check, tell the user to rerun `pr-workflows:pr-polish` Step 7 on
+the head; it holds back follow-ups (§4) too.
 
 `mergeStateStatus: BLOCKED` is **not** a failure here. In this org it usually means
 "awaiting approval", which is exactly why the message is being sent.
 
-If any PR fails the gate, **stop and report which PR failed which check**, then ask
-whether to send anyway. Never quietly ping a reviewer at a PR that will waste their time.
+**Only ready PRs are sent.** A PR that fails the gate is left out of the message, with no
+override and no "send anyway?" question; the PRs that pass still go out together. Report each
+held PR with the check it failed. When none pass, send nothing. Never ping a reviewer at a PR
+that will waste their time.
 Qodo findings are covered by the unanswered-threads check; Qodo's own summary comment
 posts its counters as PR-level comments, so read them only if the user asks why a PR
 looks unready.
