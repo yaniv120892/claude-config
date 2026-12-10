@@ -67,9 +67,10 @@ line and PRs tab. The README's *Mods* and *Cockpit* sections have the rest.
 > Avoid: Context before the ask, investigation narrative, "tell me when it's done and I'll check it", a fresh top-level DM where a thread already holds the context.
 
 **Use the cmux Browser** — the user's cmux browser is already logged in to GitHub, Linear, PostHog, the back office and ChatGPT. In the week of 13–20 Nov 2026 the user asked "open it in cmux browser" about 25 times, and agents fell back to Playwright or reported screens unverified for lack of credentials.
-> Pattern: Inside cmux (`$CMUX_WORKSPACE_ID` set), open every PR, ticket or page you point the user to as a browser tab in the current workspace (`cmux new-surface --type browser --url <url>`), and check UI, consoles and dashboards there yourself. The cmux plugin's `open-pr-in-browser.sh` PostToolUse hook opens each PR that `gh pr create` makes as a tab beside the session's terminal.
-> Avoid: Playwright, Chrome automation, or asking the user for a screenshot when the cmux browser can reach the page; reporting a screen "unverified, no credentials" before trying the cmux browser and asking the user to log in there.
-> Fallback: When the cmux browser misbehaves on a page (renders blank, a click or script does nothing, a dev server's hydration never finishes), switch to the Claude in Chrome extension (`mcp__claude-in-chrome__*`) for that page instead of debugging the cmux browser.
+> Pattern: Inside cmux (`$CMUX_WORKSPACE_ID` set), open every PR, ticket or page you point the user to as a browser tab in the current workspace (`cmux new-surface --type browser --url <url>`). The cmux plugin's `open-pr-in-browser.sh` PostToolUse hook opens each PR that `gh pr create` makes as a tab beside the session's terminal.
+> Avoid: Playwright, or asking the user for a screenshot when a browser can reach the page; reporting a screen "unverified, no credentials" before trying both browsers and asking the user to log in.
+> Chrome for your own checks: Drive a UI, or read a page that needs a sign-in the cmux browser lacks, in the Claude in Chrome extension (`mcp__claude-in-chrome__*`) from the start. The same goes for a page the cmux browser renders blank or will not click.
+> Origin: 10 Dec 2026 retro: after the 1 Dec fallback rule the user still asked for Chrome 9 times in 9 days, mostly for signed-in pages and UI checks where the cmux browser had not failed.
 > Origin: 1 Dec 2026, RDBAZ-1710: a local Next.js dev page stayed blank in the cmux browser through several debugging rounds; the user asked to fall back to the Chrome extension in such cases.
 
 ## Verification

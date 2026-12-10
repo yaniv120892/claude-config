@@ -1,5 +1,6 @@
 # Proof of Work
 
+This goes in the PR's Proof of Work comment (SKILL.md → Proof of Work is a PR comment).
 
 **Run it, and paste what happened — both ways.** The reviewer should be able to see what the code does wrong without this PR and what it does instead with it, from output you actually produced on your machine.
 
@@ -9,6 +10,7 @@ Run the service locally where the change is reachable that way (`docker compose 
 
 ````markdown
 ## Proof of Work
+Head: 3f2a9c1e5b7d4a6f8c0e1d2b3a4f5e6d7c8b9a0f
 
 Ran the worker locally over 200 source images with `scripts/repro-oom.sh`.
 **Without this change** it is killed at 12 images (peak RSS 3.9GB); **with it** all 200 finish in 41s (peak RSS 412MB).
@@ -47,5 +49,5 @@ done in 41s, peak RSS 412MB
 - A Temporal workflow run ID + status (the run ID is in the local UI at `http://localhost:8233`), or the history event showing the new field.
 - Log lines showing the new behavior, on both sides.
 - A metrics sample: `curl localhost:9090/metrics | grep <metric_name>`.
-- For a UI flow, a numbered frame sequence (`01-empty-form.png` → `04-success.png`) or a GIF — the route, not just the destination. `gh` cannot attach media to a PR body, so these get dragged in through the web UI; cite a frame only once it is actually attached.
+- For a UI flow, a numbered frame sequence (`01-empty-form.png` → `04-success.png`) or a GIF — the route, not just the destination. Attach each file with `--attach` on the comment; cite a frame only once it is attached.
 - A script that imports the real module and runs on real data shapes — labeled `Script output:`, not dressed up as a live service call.

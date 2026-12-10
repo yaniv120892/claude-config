@@ -144,7 +144,7 @@ on squash-merge it becomes the commit body.
 
 Re-read the description against the full diff at the pushed head (`gh pr diff <NUMBER>`), not just
 against your fixes. Change every line the fixes made wrong, and add any proof a reviewer asked for,
-such as a live check, in the description's existing sections. Edit it with
+such as a live check, to the Proof of Work. Edit it with
 `gh pr edit <NUMBER> --body-file <file>`, following the `writing-pr-description` skill's
 conventions. Do this before Step 6, so a reply can point to the description. The push made the
 self-check comment stale: rerun `pr-polish` Step 7 on the pushed head.
