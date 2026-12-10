@@ -1,7 +1,7 @@
 ---
 name: pr-review
 argument-hint: <PR numbers or URLs, or a Slack thread link> (one or more, required)
-allowed-tools: Bash(gh:*), Bash(git:*), Bash(python3:*), Read, Grep, Glob, Agent, Skill, ToolSearch, mcp__notion__notion-search, mcp__notion__notion-fetch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
+allowed-tools: Bash(gh:*), Bash(git:*), Bash(python3:*), Bash(printf:*), Bash(pgrep:*), Bash(~/.claude/bin/slack-post.sh:*), Read, Grep, Glob, Agent, Skill, ToolSearch, mcp__notion__notion-search, mcp__notion__notion-fetch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
 description: Use when reviewing one or more pull requests named by number or URL — or by a Slack thread link that lists them — or when asked whether a PR is safe to merge. Requires explicit PR targets — it never reviews the current branch. For re-checking comments an author says they already fixed, use pr-second-review instead.
 ---
 
@@ -353,7 +353,13 @@ cmux notify --title "Review ready: <repo>#<n>" --body "<N> findings, waiting for
 
 For several PRs, name the first and count the rest in the title (`<repo>#<n> +<M-1> more`) and give the total in the body. With nothing to decide (no findings), send the same popup titled `Review done: <repo>#<n>` with body `no findings, nothing to post`.
 
-**Review-ready ping** — the user often starts a review and comes back hours later, so tell them it is waiting. Post once with `slack_send_message` to channel `C0CLK8TE9BK`, three lines, ask first:
+**Review-ready ping** — the user often starts a review and comes back hours later, so tell them it is waiting. Post once to channel `C0CLK8TE9BK` as the Yaniv Agent bot, three lines, ask first:
+
+```bash
+printf '%s' "<text>" | ~/.claude/bin/slack-post.sh C0CLK8TE9BK
+```
+
+Never use `slack_send_message` for this ping: it posts as the user, and Slack never notifies anyone about their own message. A non-zero exit carries Slack's error; report it.
 
 ```
 Review ready, decide: comment / approve / drop
@@ -408,6 +414,29 @@ From a Slack target, once everything has posted, reply in the thread
 `commented` — or, when the same answer also approves (Step 6), exactly
 `commented + approved` as the single reply. `replied` is the author's ack in
 `address-pr-feedback`; a reviewer posting it reads as the author answering.
+
+**Watch the thread** — from a Slack target, after every thread reply you send
+except one that ends in `approved` (the `commented` above, the draft-gate reply
+in Step 1), watch it so the requester's answer starts the next round without
+the user relaying it:
+
+```bash
+python3 ~/.claude/skills/land/scripts/wait_slack.py <channel_id> <ts> <your reply's ts>
+```
+
+Run it with `run_in_background` (never `nohup … &`: nothing would wake the
+session), one per thread (`pgrep -fl wait_slack.py` first). `<your reply's ts>`
+is the `ts` the send returned, not the parent's, or every handled reply wakes it
+again. It polls every 2 minutes, idles 00:00–07:00, gives up after 16 hours, and
+dies with the session; say so. On exit, its first line is:
+
+- `REPLY`, then one JSON line per reply. When one is from the requester (the
+  parent message's `user`), invoke `pr-second-review` with the Slack link, or
+  `pr-review` again after a draft-gate reply; it ends with the review-ready
+  ping. Replies from anyone else: restart the watcher after the latest one.
+- `NOSCOPE`: its token reads DMs only, so a channel thread can't be watched.
+  Tell the user in one line.
+- `TIMEOUT`: tell the user the requester never answered.
 
 ## Step 6 — Approve, only when told
 
