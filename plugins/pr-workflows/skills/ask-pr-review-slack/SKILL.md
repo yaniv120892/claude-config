@@ -60,12 +60,14 @@ query($owner:String!,$repo:String!,$n:Int!){
 - zero unanswered review threads — every thread has a reply from the PR author; it does not
   have to be resolved, the reviewer resolves their own threads when they re-review
 - `reviewDecision` is not `APPROVED` (already approved — confirm they still want it sent)
-- the `pr-polish` self-check comment names the current head. This exits 0 when it does:
+- the `pr-polish` self-check names the current head, either as a PR comment (`Self-check for
+  `<sha>``) or as a `## Self-check — `<sha>`` section in the body, which older pr-polish runs
+  wrote. This exits 0 when it does:
 
   ```bash
-  gh pr view <number> --repo <owner>/<repo> --json comments,headRefOid \
-    | jq -e '.headRefOid[0:7] as $sha | any(.comments[].body;
-        test("(^|\\n)[#*_ ]*Self-check for `?" + $sha))'
+  gh pr view <number> --repo <owner>/<repo> --json comments,body,headRefOid \
+    | jq -e '.headRefOid[0:7] as $sha | any((.comments[].body), .body;
+        test("(^|\\n)[#*_ ]*Self-check (for|—) `?" + $sha))'
   ```
 
 A missing or stale self-check is the one failure the user cannot override. Refuse to send,
