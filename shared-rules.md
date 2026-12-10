@@ -85,7 +85,7 @@ every committed test still passes
 voids earlier runs, and a fixture the validator accepts says nothing about what the model does
 > Pattern: Before marking ready, re-run the repo's required verification (the "before ready"
 > steps in its `AGENTS.md` or `CLAUDE.md`, evals) on `git rev-parse HEAD` and name that SHA in
-> the Proof of Work.
+> the Proof of Work. The Proof of Work is a PR comment, never part of the PR description.
 > A prompt, skill-description or tool-description change gets a before/after model run on the
 > text the host actually sees.
 > Avoid: Proof of Work naming an earlier SHA; a mocked `generateText` spec offered as evidence

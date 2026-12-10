@@ -1,13 +1,13 @@
 ---
 name: writing-pr-description
-description: Use when a pull or merge request body is being written or rewritten — opening one with `gh pr create`, editing one with `gh pr edit`, a PR sitting with an empty or auto-generated body, or a reviewer asking for more context in the description. Fills in the repo's own PR template when there is one; otherwise a short visible part (plain-language Motivation, What changes, a link to the Proof of Work comment) above a collapsed Reviewer details block (file-anchored Implementation, before/after Mermaid diagrams, Verify-on-dev criteria), with shorter forms for docs-only, config-only, and package-bump changes.
+description: Use when a pull or merge request body is being written or rewritten — opening one with `gh pr create`, editing one with `gh pr edit`, a PR sitting with an empty or auto-generated body, or a reviewer asking for more context in the description. Fills in the repo's own PR template when there is one; otherwise a short visible part (plain-language Motivation, What changes) above a collapsed Reviewer details block (file-anchored Implementation, before/after Mermaid diagrams, Verify-on-dev criteria), with shorter forms for docs-only, config-only, and package-bump changes.
 ---
 
 # Writing PR Descriptions
 
 ## Overview
 
-A PR description has two readers, and gets two layers. **The visible part** is for anyone opening the PR, including a teammate who has never seen this code: why it was needed, what behaves differently, and a link to the proof that it does. The proof itself is a PR comment (**Proof of Work is a PR comment**). **The Reviewer details block**, collapsed under it, is for the person reading the diff: which file does what, how the flow changed, and what to check after deploy. Nothing is cut; the detail moves under a fold.
+A PR description has two readers, and gets two layers. **The visible part** is for anyone opening the PR, including a teammate who has never seen this code: why it was needed, what behaves differently. The proof that it does is a PR comment, never part of the description (**Proof of Work is a PR comment**). **The Reviewer details block**, collapsed under it, is for the person reading the diff: which file does what, how the flow changed, and what to check after deploy. Nothing is cut; the detail moves under a fold.
 
 **Self-check:** with the details block closed, could a teammate from another repo explain why this PR exists and what it changes? If not, the visible part is wrong, however long the details block is.
 
@@ -56,9 +56,8 @@ Report the subagent's result back to the user when it completes.
 |---|---|---|
 | `## Motivation` | visible | **2–3 sentences.** |
 | `## What changes` | visible | **2–4 bullets**, one sentence each. |
-| `**Proof of Work:**` | visible | One line: the link to the Proof of Work comment. |
 | The Proof of Work comment | PR comment | 3–4 lines (how you ran it, without and with in one phrase each, `**Not proven locally:**`), plus any screenshot, GIF or video. Pasted output goes in its own collapsed `<details>` under them. Outside the body's word budgets. |
-| Merge order or risk | visible | One bold-led line after the Proof of Work link, only when there is one (`**Merge after** <repo>#<n>.`). When the change runs beyond its own service (a migration, a contract, infra, a key rotation, data prod already holds), up to three: what must deploy first, what it does to existing prod data, how secrets or sessions carry over at cutover. |
+| Merge order or risk | visible | One bold-led line after What changes, only when there is one (`**Merge after** <repo>#<n>.`). When the change runs beyond its own service (a migration, a contract, infra, a key rotation, data prod already holds), up to three: what must deploy first, what it does to existing prod data, how secrets or sessions carry over at cutover. |
 | `## Implementation` | details | **2–4 bullets**, ~2 lines each. |
 | `## Visualization` | details | Two Mermaid diagrams (before, after), ≤12 nodes each, one caption line. |
 | `## Verify on dev` | details | 1 framing line + 3–5 boxes. |
@@ -83,7 +82,7 @@ ls .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md \
 ls .github/PULL_REQUEST_TEMPLATE/ 2>/dev/null   # a directory means several templates — pick by change type
 ```
 
-Found one → say so ("this repo has a PR template at `<path>` — filling that in"), map its slots to sections by intent — Why/Context/Background → Motivation, What/Changes/How → Implementation, Testing/Validation/Evidence/Screenshots → the Proof of Work link, QA/Rollout/Post-deploy → Verify on dev, Summary/TL;DR → one plain sentence — and read `references/repo-template.md` for how to fill it.
+Found one → say so ("this repo has a PR template at `<path>` — filling that in"), map its slots to sections by intent — Why/Context/Background → Motivation, What/Changes/How → Implementation, Testing/Validation/Evidence/Screenshots → the one line `Proof of Work is in a PR comment.`, QA/Rollout/Post-deploy → Verify on dev, Summary/TL;DR → one plain sentence — and read `references/repo-template.md` for how to fill it.
 
 ## What the repo itself provides
 
@@ -104,7 +103,7 @@ Read any whose name is about proof, evidence, QA, or PR descriptions. A repo ski
 | Only documentation | `references/docs-only.md` | Motivation + Implementation. No Proof of Work. |
 | Only configuration | `references/config-only.md` | One prose block + a before/after table. Nothing else. |
 | A package bump + call-sites | `references/package-bump.md` | Motivation + Implementation, and a one-line Proof of Work comment |
-| Anything else, or a mix | Full structure (below) | Visible: Motivation, What changes, the Proof of Work link. A PR comment: Proof of Work. Reviewer details: Implementation, Visualization, **plus `## Verify on dev` whenever the change ships in a deployed service** |
+| Anything else, or a mix | Full structure (below) | Visible: Motivation, What changes. A PR comment: Proof of Work. Reviewer details: Implementation, Visualization, **plus `## Verify on dev` whenever the change ships in a deployed service** |
 
 **Judge by what consumes the file, not by its extension.** A `.yaml`, `.json` or `.prisma` under a docs path that nothing generates from is docs. A `.md` that CI publishes or that ships in an image is not. A workflow file, an eslint or tsconfig rule, or a Dockerfile edit alters what runs — it takes the full structure, not config-only, however self-explanatory its diff looks. **A mix falls back to the full structure**: a PR that changes docs *and* application code is not a docs PR. The short forms are for PRs where the excluded section would be genuinely empty, not for PRs where gathering it is inconvenient.
 
@@ -113,7 +112,6 @@ Read any whose name is about proof, evidence, QA, or PR descriptions. A repo ski
 ```markdown
 ## Motivation
 ## What changes
-**Proof of Work:** <URL of the Proof of Work comment>
 **Merge after** <repo>#<n>.          ← only when there is an order or a risk
 
 <details><summary>Reviewer details</summary>
@@ -133,18 +131,16 @@ Add an optional section (`## Performance`, `## Migration`, `## Risk`) inside Rev
 
 ## Proof of Work is a PR comment
 
-The proof lives in one comment on the PR, and the body carries only its link. Only where the repo's own rules require the proof in the body does it stay there, with no comment.
+The proof lives in one comment on the PR, and the body carries none of it, not even a link. Only where the repo's own rules require the proof in the body does it stay there, with no comment.
 
 The comment opens with `## Proof of Work` and, on the next line, `Head: <full SHA the run used>`, and ends with the marker `<!-- pr-workflows:proof-of-work -->`. Each run posts a fresh one, because only a new `gh pr comment` can `--attach` images, then deletes the earlier one:
 
 ```bash
 old=$(gh api "repos/{owner}/{repo}/issues/<n>/comments" --paginate \
   --jq '.[] | select(.body | contains("<!-- pr-workflows:proof-of-work -->")) | .id')
-gh pr comment <n> --body-file pow.md --attach ./01-before.png   # prints the URL the body links
+gh pr comment <n> --body-file pow.md --attach ./01-before.png
 for id in $old; do gh api -X DELETE "repos/{owner}/{repo}/issues/comments/$id"; done
 ```
-
-The body's link line, after `## What changes`: `**Proof of Work:** <comment URL>`.
 
 ## Section guidance — one file per section you write
 
@@ -166,7 +162,7 @@ A short form's file replaces the per-section files, and is the whole description
 1. **Probe once** — the three `ls` lines above (template paths, template directory, repo-local skills) in a single call.
 2. `git diff --name-only origin/main...HEAD` → pick the form, or with a template, map its slots.
 3. `git diff origin/main...HEAD` — every form needs it; config-only's before/after table takes its *before* column from here.
-4. Write each section the form calls for, reading its file from the table as you get to it. Post or update the Proof of Work comment, then put its link in the body.
+4. Write each section the form calls for, reading its file from the table as you get to it. Post the Proof of Work comment.
 5. **Cut.** Word-count the visible part; over ~250, remove or move under the fold rather than rewrite. Then run the self-check in the Overview.
 
 ## Common mistakes

@@ -11,8 +11,6 @@ For PRs whose primary change is **bumping a shared package version** (e.g. `@acm
 
 - **`<file>`** — <what it now imports/uses from the package, one bullet per file>.
 - Bumps `<package>` to `<version>`.
-
-**Proof of Work:** <comment URL>
 ```
 
 The Proof of Work comment:
