@@ -201,13 +201,15 @@ Reviewers send a PR back unread without one, and only for its final head. Run th
 stale, including one from `address-pr-feedback`, so rerun it then. `ask-pr-review-slack` refuses to send
 while the comment names another SHA. A draft PR gets `gh pr ready` only after this step.
 
-Post the self-check as one PR comment whose first line is `<!-- pr-polish:self-check -->`, and edit that
-comment in place on every rerun. A comment rather than the body keeps the description within
-`writing-pr-description`'s budget and leaves the self-check out of a squash commit's message.
+Post the self-check as one PR comment opening ``## Self-check for `<short head SHA>` ``, the line review
+bots and the bazak `ship` stop check look for. Edit that comment in place on every rerun; the
+`<!-- pr-polish:self-check -->` marker on its last line is how a rerun finds it. A comment rather than
+the body keeps the description within `writing-pr-description`'s budget and leaves the self-check out
+of a squash commit's message.
 
 ```bash
 id=$(gh api "repos/{owner}/{repo}/issues/<n>/comments" --paginate \
-  --jq '.[] | select(.body | startswith("<!-- pr-polish:self-check -->")) | .id' | head -1)
+  --jq '.[] | select(.body | contains("<!-- pr-polish:self-check -->")) | .id' | head -1)
 if [ -n "$id" ]; then gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$id" -F body=@self-check.md
 else gh pr comment <n> --body-file self-check.md; fi
 ```
@@ -216,14 +218,15 @@ Remove any `## Self-check` section an older run left in the PR body. Write only 
 line per row: a fact and its source. Leave out narrative and anything that restates the diff.
 
 ```markdown
-<!-- pr-polish:self-check -->
-## Self-check — `<full head SHA>`
+## Self-check for `<short head SHA>`
 - **Patterns:** mirrors `<existing file>`; deviations: none | <each, with its reason>
 - **Ticket scope:** <KEY> <met>/<total> requirements, spec-review <verdict>; outside the ticket: none | <item>
 - **Decisions:** <decision> → `<file:line>`, one per decision the ticket records
 - **Checks on this SHA:** <check> ✓ (<run link>); local: <command> ✓
 - **Numbers:** <claim> ← `<source file or command>`, one per number in the body
 - **Workflows, callers, consumers:** <name> — <how verified on this SHA> | **after apply:** <check, owner>
+
+<!-- pr-polish:self-check -->
 ```
 
 - **Patterns:** the existing file or module the change follows, and the Step 2 rules audit result.

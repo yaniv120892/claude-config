@@ -64,8 +64,8 @@ query($owner:String!,$repo:String!,$n:Int!){
 
   ```bash
   gh pr view <number> --repo <owner>/<repo> --json comments,headRefOid \
-    | jq -e '.headRefOid as $sha | any(.comments[].body;
-        startswith("<!-- pr-polish:self-check -->") and contains("## Self-check — `" + $sha + "`"))'
+    | jq -e '.headRefOid[0:7] as $sha | any(.comments[].body;
+        test("(^|\\n)[#*_ ]*Self-check for `?" + $sha))'
   ```
 
 A missing or stale self-check is the one failure the user cannot override. Refuse to send,
