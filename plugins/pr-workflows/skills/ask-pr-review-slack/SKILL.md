@@ -1,6 +1,6 @@
 ---
 name: ask-pr-review-slack
-description: Use when asking a teammate to review a pull request over Slack DM — "ask Dana to review this PR", "send these PRs to Alex for review", "ping Sam about my MR", "nudge Dana", "tell Alex I replied", "ping him again for re-review", or a PR URL paired with a person's name. Checks the PRs are actually review-ready before sending. Not for posting to a channel — that is post-mr-to-slack.
+description: Use when asking a teammate to review a pull request over Slack DM — "ask Dana to review this PR", "send these PRs to Alex for review", "ping Sam about my MR", "nudge Dana", "tell Alex I replied", "ping him again for re-review", a PR URL paired with a person's name, or "auto-review" to hand PRs to the review bot's channel. Checks the PRs are actually review-ready before sending. Not for posting to a channel — that is post-mr-to-slack.
 model: haiku
 context: fork
 background: false
@@ -13,7 +13,7 @@ PRs in a single message, after verifying the PRs are actually ready to be looked
 
 Channel posting is a different job — use `pr-workflows:post-mr-to-slack` for that. This
 skill only sends direct messages, so it never tags the recipient: a DM already reaches
-them.
+them. The one exception is `auto-review` mode (§7), which posts to the review bot's channel.
 
 ## Inputs
 
@@ -22,7 +22,7 @@ Take `<owner>` and `<repo>` from each PR URL, and normalize it to
 before matching, searching or sending it.
 
 - **One or more PR URLs** (or `#475`-style numbers plus a repo).
-- **One person** — the reviewer.
+- **One person** — the reviewer, or the word `auto-review` (§7) instead of a person.
 
 Multiple PRs are a **stack** when they actually chain: each PR's base branch is the
 previous PR's head branch. Otherwise they are independent PRs, and go to the same reviewer
@@ -273,3 +273,29 @@ Leave it out when a land session already owns the PRs: the request came from `/l
 session name contains `-land-`), or `ListAgents` shows a `-land-` session whose name includes
 each PR's `<short repo><n>`. `/land` itself calls this skill, and a second land session would
 merge the same PR twice.
+
+## 7. Auto-review mode
+
+`/pr-workflows:ask-pr-review-slack auto-review <PR URLs>` hands the PRs to the review bot instead of
+a person. Run §1's gate exactly as for a person; skip §2, §4, §5's `--add-reviewer` and §6, since a
+bot has no DM thread, GitHub login or approval to land on.
+
+The channel ID and the bot's Slack user ID live in the local file's `## Auto-review` section:
+
+```
+## Auto-review
+| Channel | Bot |
+|---|---|
+| C0CDUKPBGLS | U0CEP6YJBUG |
+```
+
+If the section is missing, ask the user for both and add it. Send one top-level message to that
+channel: the bot mention, then every normalized PR URL, space-separated, and nothing else. The bot
+reads the URLs, so there is no title, emoji, quip or merge order:
+
+```
+<@{bot-id}> {url} {url} …
+```
+
+Asking for this mode is the approval to send, as in §5. Report the returned `message_link`.
+
