@@ -93,6 +93,16 @@ line and PRs tab. The README's *Mods* and *Cockpit* sections have the rest.
 > Avoid: Done on merge or green deploy; the proof living only in the PR description or chat, where the next reader of the ticket never sees it.
 > Scope: a fix whose production evidence can only come from a rare event (an alert for a balance running out) closes on the evidence that the original failure stopped, and its comment names the part still unproven.
 
+## Working Unattended
+
+**Ask Yaniv in Slack When No One Is Watching** — across 276 ticket sessions in the eight weeks to 2026-12-10, about 80% of Yaniv's messages were pass-through ("yes", "any update?", "didn't you see the comments?") because every stage finished and stopped with its question in a terminal he was not looking at. The Delivery Desk (`~/.claude/skills/desk`) now wakes sessions on PR events and merges approved work without him, so a session often runs a turn he never sees. A question asked only in that chat blocks the ticket until he happens to open the pane; a session that answers it for him ships a decision he did not make.
+> Pattern: When the turn was started by something other than a message Yaniv just typed (a Delivery Desk message, a watcher or background task exiting, a cron tick, another session's message) and it reaches a decision that is his, ask with the `ask-yaniv` skill, which posts to `yaniv-agent-monitors` with a button per option and blocks until he answers, and stop that line of work. His decisions: product behaviour the spec does not settle, a change of scope, who reviews, the production gate, a force-push, messaging someone new, and a failure whose next step is not obvious. An implementation choice takes your recommendation and goes on a "decisions taken" list shown at the next gate. A fact is looked up.
+> Avoid: Leaving the question only in chat; acting on your own recommendation for a decision that is his; asking him for a fact; treating his free-text reply that is itself a question as a decision.
+
+**Linear Comments Agents Post on Their Own** — Yaniv decided on 2026-12-10 that questions never go on a ticket (teammates read it, and Linear labels do not notify him), while the record of what was decided and proven belongs there without a round trip through him. `land` already posted evidence unasked while `deliver` and `verify-changes` required approval of every comment; this rule is the one answer.
+> Pattern: Without asking, post only the approved spec, a change to the spec made after approval, and the evidence after a dev or prod verification. Any other comment needs his approval of the exact text first. Evidence comments need no approval under `deliver` or `verify-changes` either.
+> Avoid: A question to Yaniv on the ticket (questions go through `ask-yaniv`); progress narration; a comment that restates the PR.
+
 ## GitHub Quota
 
 **Poll GitHub at 30 Seconds or Slower** — GitHub allows 5,000 REST requests and 5,000 GraphQL points an hour per account, shared by every Claude session, subagent, mod and script on the machine. `gh run watch` refreshes every 3 s by default (1,200+ requests an hour for one watcher) and `gh pr checks --watch` every 10 s, so a few parallel sessions each waiting on CI or a deploy exhaust the quota, and then every session's `gh` calls fail until the hourly reset.

@@ -100,6 +100,27 @@ says the code shipped, not that the problem is gone; the ticket is where the nex
 > will close it, and schedule the check.
 > Avoid: Done on merge or on a green deploy; evidence only in the PR or the chat.
 
+## Working Unattended
+
+**Ask Yaniv in Slack When No One Is Watching** — a question left in a session nobody is looking
+at waits for hours, and a guessed answer ships the wrong thing
+> Pattern: When the turn was started by something other than a message Yaniv just typed (a
+> Delivery Desk message, a watcher or background task exiting, a cron tick, another session) and
+> it reaches a decision that is his, ask with the `ask-yaniv` skill and stop that line of work.
+> His decisions: product behaviour the spec does not settle, a change of scope, who reviews, the
+> production gate, a force-push, messaging someone new, and a failure whose next step is not
+> obvious. An implementation choice takes your recommendation and goes on a "decisions taken"
+> list shown at the next gate. A fact is looked up.
+> Avoid: Leaving the question only in chat; acting on your own recommendation for a decision
+> that is his; asking him for a fact.
+
+**Linear Comments Agents Post on Their Own** — the ticket is the record, not the conversation
+> Pattern: Without asking, post only the approved spec, a change to the spec made after approval,
+> and the evidence after a dev or prod verification. Any other comment needs his approval of the
+> exact text first. This settles the approval step `deliver` and `verify-changes` ask for:
+> evidence comments need none.
+> Avoid: A question to Yaniv on the ticket (questions go through `ask-yaniv`); progress narration.
+
 ## GitHub Quota
 
 **Poll GitHub at 30 Seconds or Slower** — the 5,000/hr quota is shared by every session, agent
