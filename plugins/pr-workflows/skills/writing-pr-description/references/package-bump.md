@@ -12,11 +12,18 @@ For PRs whose primary change is **bumping a shared package version** (e.g. `@acm
 - **`<file>`** — <what it now imports/uses from the package, one bullet per file>.
 - Bumps `<package>` to `<version>`.
 
+**Proof of Work:** <comment URL>
+```
+
+The Proof of Work comment:
+
+````markdown
 ## Proof of Work
+Head: <SHA>
 
 Ran <the call site> locally against the bumped package:
 
 ```
 <the command + its output, showing the new type/value in use>
 ```
-```
+````

@@ -51,7 +51,7 @@ Before any review agent starts, check what would stall the run later and report 
   - *Dependency-only:* manifests and lockfiles, plus call sites a bump forced.
   - *Small:* under about 50 changed lines outside generated files.
   - *Full:* everything else.
-  - *Delta:* the PR description's Proof of Work names a SHA (Step 3g writes it) that
+  - *Delta:* the PR's Proof of Work names a SHA (Step 3g writes it) that
     `git merge-base --is-ancestor <sha> HEAD` confirms, and HEAD has commits since. That SHA is
     `<from>`: classify `<from>..HEAD` alone, and review that range in Step 2. With no such SHA, or
     one a rebase orphaned, the PR is not Delta.
@@ -164,10 +164,9 @@ elsewhere.
 
 Commit messages are Conventional Commits and follow the repo's attribution rules. The PR title follows the title format in `creating-prs`.
 
-After the push, align the PR description with the fixes as `/pr-workflows:address-pr-feedback` Step 5a
-describes: re-read it against the full diff at the pushed head and change every line the fixes made
-wrong. When a fix touches what the Proof of Work demonstrates, rerun that proof and update it too.
-With no fix commit, the description stays as it is.
+After the last push, run `/pr-workflows:writing-pr-description` on the PR at the pushed head, and pass
+it the Step 3e evidence with the SHA it ran on. It rewrites the body against the full diff and posts the
+Proof of Work comment. With no fix commit and a Proof of Work that names HEAD, skip it.
 
 ## Step 5 — CI
 
