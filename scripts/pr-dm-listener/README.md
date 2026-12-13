@@ -43,7 +43,7 @@ uses a **user** token.
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bazak.pr-dm-listener.plist
    ```
 
-6. Optional: a menu bar dot, green while the Slack connection is up, red when it is not. Its
+6. Optional: a menu bar chat-bubbles icon, plain while the Slack connection is up, red with an `!` when it is not. Its
    menu shows how many threads are watched, restarts the listener and opens the log. It starts at
    login; Quit keeps it closed until the next one.
 
