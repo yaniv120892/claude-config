@@ -1,10 +1,19 @@
-// Menu bar dot for the pr-dm-listener: green while its Slack Socket Mode connection is up.
+// Menu bar icon for the pr-dm-listener: red while its Slack Socket Mode connection is down.
 import AppKit
 
 let waits = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/slack-waits")
 let marker = waits.appendingPathComponent(".connected")
 let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/pr-dm-listener.log")
 let job = "gui/\(getuid())/com.bazak.pr-dm-listener"
+
+// Template when connected so it matches the other menu bar icons; red only when something needs attention
+let connectedIcon: NSImage = {
+    let image = NSImage(systemSymbolName: "bubble.left.and.bubble.right.fill", accessibilityDescription: "Slack listener connected")!
+    image.isTemplate = true
+    return image
+}()
+let disconnectedIcon = NSImage(systemSymbolName: "bubble.left.and.exclamationmark.bubble.right.fill", accessibilityDescription: "Slack listener disconnected")!
+    .withSymbolConfiguration(.init(paletteColors: [.systemRed]))!
 
 /// When the live connection opened, or nil. The listener leaves the marker behind when it is killed, so the pid must be alive.
 func connectedSince() -> Date? {
@@ -45,8 +54,7 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     func refresh() {
         let since = connectedSince()
-        let color: NSColor = since == nil ? .systemRed : .systemGreen
-        item.button?.attributedTitle = NSAttributedString(string: "●", attributes: [.foregroundColor: color])
+        item.button?.image = since == nil ? disconnectedIcon : connectedIcon
         item.button?.toolTip = since == nil ? "Slack listener disconnected" : "Slack listener connected"
         state.title = since.map { "Slack connected since \(DateFormatter.localizedString(from: $0, dateStyle: .none, timeStyle: .short))" }
             ?? "Slack disconnected"
