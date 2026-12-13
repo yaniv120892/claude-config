@@ -297,12 +297,17 @@ The channel ID and the bot's Slack user ID live in the local file's `## Auto-rev
 ```
 
 If the section is missing, ask the user for both and add it. Send one top-level message to that
-channel: the bot mention, then every normalized PR URL, space-separated, and nothing else. The bot
-reads the URLs, so there is no title, emoji, quip or merge order:
+channel: the bot mention, then one line per PR with its normalized URL and its PR title (the title
+carries the ticket key, `RDBAZ-1526 - dal - ...`; when a title lacks one, put the ticket key before
+it). No emoji, quip or merge order:
 
 ```
-<@{bot-id}> {url} {url} …
+<@{bot-id}> {url} {PR title}
+{url} {PR title}
 ```
+
+When the bot's review leaves threads that the author then answers, `<@{bot-id}> replied` in that
+message's thread asks it to re-review; without the mention it does not wake.
 
 Asking for this mode is the approval to send, as in §5. Report the returned `message_link`.
 
