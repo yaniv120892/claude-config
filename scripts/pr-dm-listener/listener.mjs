@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { promisify } from 'node:util'
 import { PR_URL, sessionName } from './name.mjs'
 
 const GROUP = 'pr-reviews'
+// wait_slack.py registers <channel>-<thread_ts>.json here and reads the .reply file this process appends to
+const WAITS = `${homedir()}/.claude/slack-waits`
+const CONNECTED = `${WAITS}/.connected`
 const exec = promisify(execFile)
 const sh = async (cmd, args) =>
   (await exec(cmd, args, { env: { ...process.env, CMUX_QUIET: '1' } })).stdout.trim()
@@ -59,8 +62,19 @@ async function openReview({ name, url, repo, target }) {
 
 const seen = new Set()
 
+export function deliverThreadReply(event, dir = WAITS) {
+  if (!event.thread_ts || event.ts === event.thread_ts) return
+  const base = `${dir}/${event.channel}-${event.thread_ts}`
+  if (!existsSync(`${base}.json`)) return
+  const { after_ts } = JSON.parse(readFileSync(`${base}.json`, 'utf8'))
+  if (Number(event.ts) <= Number(after_ts)) return
+  appendFileSync(`${base}.reply`, JSON.stringify({ ts: event.ts, user: event.user, text: event.text ?? '' }) + '\n')
+}
+
 async function onEvent({ event_id, event, authorizations }, userToken) {
-  if (event?.type !== 'message' || event.channel_type !== 'im' || event.subtype) return
+  if (event?.type !== 'message' || event.channel_type !== 'im') return
+  if (!event.subtype || event.subtype === 'thread_broadcast') deliverThreadReply(event)
+  if (event.subtype) return
   if (event.user === authorizations?.[0]?.user_id || seen.has(event_id)) return
   const match = event.text?.match(PR_URL)
   if (!match) return
@@ -89,10 +103,14 @@ async function listen(appToken, userToken) {
         ws.onmessage = ({ data }) => {
           const msg = JSON.parse(data)
           if (msg.envelope_id) ws.send(JSON.stringify({ envelope_id: msg.envelope_id }))
+          if (msg.type === 'hello') writeFileSync(CONNECTED, String(process.pid))
           if (msg.type === 'events_api') onEvent(msg.payload, userToken).catch(log)
           if (msg.type === 'disconnect') ws.close()
         }
-        ws.onclose = resolve
+        ws.onclose = () => {
+          rmSync(CONNECTED, { force: true })
+          resolve()
+        }
         ws.onerror = () => ws.close()
       })
     } catch (e) {
@@ -103,4 +121,7 @@ async function listen(appToken, userToken) {
 }
 
 const secret = (service) => sh('security', ['find-generic-password', '-s', service, '-w'])
-listen(await secret('pr-dm-listener-app'), await secret('pr-dm-listener-user'))
+if (import.meta.main) {
+  mkdirSync(WAITS, { recursive: true })
+  listen(await secret('pr-dm-listener-app'), await secret('pr-dm-listener-user'))
+}
