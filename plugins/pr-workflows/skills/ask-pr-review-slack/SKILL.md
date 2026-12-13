@@ -55,7 +55,9 @@ query($owner:String!,$repo:String!,$n:Int!){
 
 **The gate.** A PR is review-ready when every one of these holds:
 
-- every `statusCheckRollup` entry is `SUCCESS` or `SKIPPED` — no `FAILURE`, no `PENDING`
+- every `statusCheckRollup` entry is `SUCCESS` or `SKIPPED` — no `FAILURE`, no `PENDING`. The
+  `bazak-code-review` context is exempt: it reports `ERROR` when the review quota is spent, which
+  says nothing about the PR and does not clear until the quota resets.
 - `mergeable` is `MERGEABLE` (`CONFLICTING` means it needs a rebase first)
 - zero unanswered review threads — every thread has a reply from the PR author; it does not
   have to be resolved, the reviewer resolves their own threads when they re-review
