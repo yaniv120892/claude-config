@@ -3,7 +3,13 @@
 A Slack DM containing a GitHub PR link pops a dialog; **Review** opens a workspace in the cmux
 `pr-reviews` group running `/pr-workflows:pr-review <url>`, with the PR in a browser tab.
 
-Slack pushes the DM over Socket Mode (no polling). A bot token cannot see your DMs, so the app
+Slack pushes the DM over Socket Mode (no polling). The same connection serves `wait_slack.py`,
+which `pr-review` runs to watch a review thread: it registers `<channel>-<thread_ts>.json` in
+`~/.claude/slack-waits/`, the listener appends each later thread reply to the matching `.reply`
+file, and the waiter exits on the first one not from you. While the listener is down (no live pid
+in `~/.claude/slack-waits/.connected`) the waiter polls `conversations.replies` every 2 minutes.
+Keep this to one process: Slack splits events across Socket Mode connections, it does not copy
+them. A bot token cannot see your DMs, so the app
 uses a **user** token.
 
 ## Setup
@@ -37,4 +43,4 @@ uses a **user** token.
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bazak.pr-dm-listener.plist
    ```
 
-Logs: `~/Library/Logs/pr-dm-listener.log`. Test: `node --test scripts/pr-dm-listener/`.
+Logs: `~/Library/Logs/pr-dm-listener.log`. Test: `node --test scripts/pr-dm-listener/` and `python3 scripts/pr-dm-listener/test_wait_slack.py`.

@@ -421,14 +421,16 @@ in Step 1), watch it so the requester's answer starts the next round without
 the user relaying it:
 
 ```bash
-python3 ~/.claude/skills/land/scripts/wait_slack.py <channel_id> <ts> <your reply's ts>
+python3 ~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <channel_id> <ts> <your reply's ts>
 ```
 
 Run it with `run_in_background` (never `nohup … &`: nothing would wake the
 session), one per thread (`pgrep -fl wait_slack.py` first). `<your reply's ts>`
 is the `ts` the send returned, not the parent's, or every handled reply wakes it
-again. It polls every 2 minutes, idles 00:00–07:00, gives up after 16 hours, and
-dies with the session; say so. On exit, its first line is:
+again. Slack pushes the reply to the `pr-dm-listener` and the watcher wakes
+within seconds; while the listener is down it falls back to polling every 2
+minutes, idle 00:00–07:00. It gives up after 16 hours and dies with the
+session; say so. On exit, its first line is:
 
 - `REPLY`, then one JSON line per reply. When one is from the requester (the
   parent message's `user`), invoke `pr-second-review` with the Slack link, or
