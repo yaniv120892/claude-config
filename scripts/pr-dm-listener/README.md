@@ -43,4 +43,14 @@ uses a **user** token.
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bazak.pr-dm-listener.plist
    ```
 
+6. Optional: a menu bar dot, green while the Slack connection is up, red when it is not. Its
+   menu shows how many threads are watched, restarts the listener and opens the log. It starts at
+   login; Quit keeps it closed until the next one.
+
+   ```bash
+   swiftc -O SlackStatus.swift -o ~/.local/bin/slack-status
+   sed "s|__HOME__|$HOME|g" com.bazak.slack-status.plist > ~/Library/LaunchAgents/com.bazak.slack-status.plist
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bazak.slack-status.plist
+   ```
+
 Logs: `~/Library/Logs/pr-dm-listener.log`. Test: `node --test scripts/pr-dm-listener/` and `python3 scripts/pr-dm-listener/test_wait_slack.py`.

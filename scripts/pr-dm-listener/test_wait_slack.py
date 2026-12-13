@@ -14,15 +14,18 @@ import os
 import tempfile
 from pathlib import Path
 
-from wait_slack import listener_connected, pushed_replies
+from wait_slack import connection, pushed_replies
 
 with tempfile.TemporaryDirectory() as tmp:
     marker, replies = Path(tmp) / ".connected", Path(tmp) / "D1-1.reply"
-    assert not listener_connected(marker), "no marker: the listener is down"
+    assert connection(marker) is None, "no marker: the listener is down"
     marker.write_text(str(os.getpid()))
-    assert listener_connected(marker)
+    first = connection(marker)
+    assert first is not None
+    os.utime(marker, ns=(first + 1_000_000, first + 1_000_000))
+    assert connection(marker) != first, "a reconnect rewrites the marker, so the waiter polls again"
     marker.write_text("999999")
-    assert not listener_connected(marker), "a marker left by a dead listener is not trusted"
+    assert connection(marker) is None, "a marker left by a dead listener is not trusted"
     assert pushed_replies(replies) == []
     replies.write_text('{"ts": "2.0", "user": "THEM", "text": "a"}\n{"ts": "3.0", "user": "ME", "text": "b"}\n')
     assert new_replies(pushed_replies(replies), "1.0", "ME") == [{"ts": "2.0", "user": "THEM", "text": "a"}]
