@@ -75,14 +75,15 @@ def resolve_import(target: str) -> str | None:
     return path if os.path.isfile(path) else None
 
 
-def inline_imports(text: str) -> str:
-    """Replace each `@path` line with that file's contents, one level deep.
+def inline_imports(text: str, hops: int = 5) -> str:
+    """Replace each `@path` line with that file's contents, following nested imports as Claude Code does.
 
     A missing import is dropped silently, the way Claude Code treats it, so a
     profile that imports an optional local file still builds.
 
     Args:
         text: A CLAUDE.md body.
+        hops: How many more import levels to follow; Claude Code stops at five.
 
     Returns:
         The body with every import inlined.
@@ -94,8 +95,8 @@ def inline_imports(text: str) -> str:
             lines.append(line)
             continue
         path = resolve_import(match.group(1))
-        if path:
-            lines.append(read(path).rstrip())
+        if path and hops:
+            lines.append(inline_imports(read(path), hops - 1).rstrip())
     return "\n".join(lines)
 
 

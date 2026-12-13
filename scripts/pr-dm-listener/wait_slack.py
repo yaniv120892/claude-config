@@ -52,12 +52,20 @@ def new_replies(messages: list[Message], after_ts: str, me: str) -> list[Message
     return [m for m in messages if float(m["ts"]) > float(after_ts) and m.get("user") != me]
 
 
-def listener_connected(marker: Path) -> bool:
+def connection(marker: Path) -> int | None:
+    """Identify the listener's live Socket Mode connection.
+
+    Args:
+        marker: the file the listener rewrites with its pid on every `hello` and removes on close.
+
+    Returns:
+        The marker's mtime, which changes on each reconnect, or None when no live listener is connected.
+    """
     try:
         os.kill(int(marker.read_text()), 0)
-        return True
+        return marker.stat().st_mtime_ns
     except (OSError, ValueError):
-        return False  # no marker, or a listener that died without removing it
+        return None  # no marker, or a listener that died without removing it
 
 
 def pushed_replies(reply_file: Path) -> list[Message]:
@@ -84,12 +92,18 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
     registration.write_text(json.dumps({"after_ts": after_ts}))
     try:
         deadline = time.time() + MAX_SECONDS
-        next_poll = 0.0  # poll once at start: a reply that landed before the registration was never pushed
+        next_poll = 0.0
+        polled_on: int | None = -1
         while time.time() < deadline:
             replies = new_replies(pushed_replies(reply_file), after_ts, me)
             if replies:
                 report(replies)
                 return
+            live = connection(WAITS / ".connected")
+            # A reply sent before registering, or while the listener was reconnecting, was never pushed:
+            # poll once on every connection change, after the new connection is up.
+            if live != polled_on:
+                next_poll = 0.0
             if time.time() >= next_poll and (any_hour or datetime.now().hour in DAY_HOURS):
                 try:
                     page = slack("conversations.replies", token, channel=channel, ts=thread_ts, oldest=after_ts, limit="200")
@@ -103,9 +117,8 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
                 if replies:
                     report(replies)
                     return
-                next_poll = float("inf") if listener_connected(WAITS / ".connected") else time.time() + POLL
-            if next_poll == float("inf") and not listener_connected(WAITS / ".connected"):
-                next_poll = 0.0  # the listener dropped: replies during the gap are only on the API
+                polled_on = live
+                next_poll = float("inf") if live else time.time() + POLL
             time.sleep(TICK)
         print("TIMEOUT")
     finally:
