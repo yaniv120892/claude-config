@@ -19,7 +19,7 @@ git -C <clone> grep -n -E '<pattern>' <head-sha> -- '<pathspec>'
 No local clone → `gh search code '<pattern>' --repo <slug>` covers the default
 branch only; say so in the closing line.
 
-## The three questions
+## Review questions
 
 ### 1. Reuse — does this already exist?
 
@@ -69,6 +69,22 @@ tool, job or page doing the same kind of thing — and compare how they handle:
 A divergence is a finding only when the sibling's way is the established one
 (two or more flows do it) and the diff gives no reason for differing. Name the
 sibling flow so the author can copy it.
+
+### 4. Can the owner change or undo this without a release?
+
+For a decision in code or deployment config, trace the next change. Who needs
+to make it, how often, and how quickly might they need to undo it? Look for
+evidence of routine changes or urgent reversals that would each need a PR,
+review, CI and deployment.
+
+When that cost matters, suggest the simplest safe control the owner can use
+directly. Check the consuming service for an existing setting, editor or
+feature flag, even on an infra-only PR. Cite the control and the release it
+saves. Keep permissions, validation and safe defaults intact. Check that
+changes take effect in time and say what happens to work already in progress.
+
+Report this trade-off as a single advisory `LOW` / `Reuse` finding. Skip stable
+contracts, changes that need a coordinated release, and speculative flexibility.
 
 ## What does not count
 
