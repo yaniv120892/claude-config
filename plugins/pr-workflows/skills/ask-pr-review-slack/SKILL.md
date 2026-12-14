@@ -228,11 +228,17 @@ epoch seconds; compare against `lastRound` converted the same way). An older `re
 answered an earlier round: send a new one. Apply the same test to `please approve again`
 against the latest `APPROVED` review.
 
-**d. Send.** `slack_send_message` with `channel_id` = the reviewer's Slack ID and
-`thread_ts` = the request message's ts. The body is exactly the table's text, nothing
-else: the thread's parent already carries the link, and the GitHub replies carry the fix
-summary. For a stack or a multi-PR request, reply once in that message's thread, one line per PR
-as `replied - {url}`.
+**d. Send** with the script, which posts as you and prints the posted ts:
+
+```bash
+python3 ~/Develop/claude-config/scripts/pr-dm-listener/slack_thread.py replied <reviewer's Slack ID> <request ts> <PR url> [<PR url> ...]
+```
+
+That posts `replied <url>`, one line per PR for a stack or multi-PR request. For the re-approve row,
+send `please approve again - {url}` with `slack_send_message` instead. Exit 3 means the token lacks
+`chat:write`: send the text it printed with `slack_send_message`, same channel and `thread_ts`.
+Then watch the thread, not GitHub: `~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <reviewer's Slack ID> <request ts> <posted ts>` in the
+background (land step 3); the reviewer's answer arrives there, already reacted `:claude-eyes:`.
 
 Only when step a finds no request message for the PR, send a new top-level message
 `replied - {url}` (or `please approve again - {url}`) and tell the user no review-request
@@ -306,8 +312,9 @@ it). No emoji, quip or merge order:
 {url} {PR title}
 ```
 
-When the bot's review leaves threads that the author then answers, `<@{bot-id}> replied` in that
-message's thread asks it to re-review; without the mention it does not wake.
+When the bot's review leaves threads that the author then answers, ask it to re-review in that
+message's thread with `slack_thread.py replied {channel} {request ts} <PR url> [...] --bot {bot-id}`
+(§4 d), which posts `<@{bot-id}> replied <url>`; without the mention it does not wake.
 
 **Listen to the thread, not GitHub.** The bot posts one verdict per PR in that message's thread
 (`<repo>#<n>: approved on GitHub` or `rejected: <finding> …`), so that thread is where the round
@@ -320,7 +327,8 @@ python3 ~/.claude/skills/desk/scripts/review_wait.py --channel {channel} --threa
 ```
 
 It exits, waking the session, once every PR has a verdict, printing one `{"pr", "verdict"}` line per
-PR. Then act on each: a rejection goes to `/pr-workflows:address-pr-feedback`, which ends in the
+PR, after reacting `:claude-eyes:` to each verdict (`reacted: false`: add it with
+`slack_add_reaction`). Then act on each: a rejection goes to `/pr-workflows:address-pr-feedback`, which ends in the
 next `replied`; tell the user which PRs were approved. A GitHub PR watcher that only waits for the
 bot's review is redundant here; CI watches still run. Without the Desk skill on this machine, read
 the thread with `slack_read_thread` when the user asks instead.

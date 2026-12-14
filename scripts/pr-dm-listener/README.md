@@ -8,7 +8,9 @@ which `pr-review` runs to watch a review thread: it registers `<channel>-<thread
 `~/.claude/slack-waits/`, the listener appends each later thread reply to the matching `.reply`
 file, and the waiter exits on the first one not from you. While the listener is down (no live pid
 in `~/.claude/slack-waits/.connected`) the waiter polls `conversations.replies` every 2 minutes.
-Keep this to one process: Slack splits events across Socket Mode connections, it does not copy
+When it exits on a reply it reacts `:claude-eyes:` to it, and `slack_thread.py replied` posts the
+`replied <PR url>` ack, both as you; without `reactions:write`/`chat:write` they report it and the
+agent falls back to the Slack MCP tools. Keep this to one process: Slack splits events across Socket Mode connections, it does not copy
 them. A bot token cannot see your DMs, so the app
 uses a **user** token.
 
@@ -20,7 +22,7 @@ uses a **user** token.
    display_information: { name: PR DM Listener }
    oauth_config:
      scopes:
-       user: [im:history, users:read]
+       user: [im:history, users:read, reactions:write, chat:write]
    settings:
      event_subscriptions:
        user_events: [message.im]
@@ -53,4 +55,4 @@ uses a **user** token.
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bazak.slack-status.plist
    ```
 
-Logs: `~/Library/Logs/pr-dm-listener.log`. Test: `node --test scripts/pr-dm-listener/` and `python3 scripts/pr-dm-listener/test_wait_slack.py`.
+Logs: `~/Library/Logs/pr-dm-listener.log`. Test: `node --test scripts/pr-dm-listener/` and `python3 scripts/pr-dm-listener/test_wait_slack.py && python3 scripts/pr-dm-listener/test_slack_thread.py`.

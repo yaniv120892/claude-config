@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Block until someone else replies in a Slack thread after <after_ts>, then print REPLY + one JSON line per reply,
+"""Block until someone else replies in a Slack thread after <after_ts>, react :claude-eyes: to each reply, then print
+REPLY + one JSON line per reply (`reacted: false` when the token could not react),
 NOSCOPE (the token cannot read this conversation), or TIMEOUT.
 
 While the pr-dm-listener is connected, Slack pushes the reply to it and it appends the reply to a file this
@@ -9,18 +10,16 @@ usage: wait_slack.py <channel_id> <thread_ts> <after_ts> [--any-hour]
 """
 import json
 import os
-import subprocess
 import sys
 import time
-import urllib.parse
-import urllib.request
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-# The pr-dm-listener app's user token: a bot cannot read DMs between people. Its scopes are im:history only,
+from slack_thread import SlackError, react, slack, token as user_token
+
+# The pr-dm-listener app's user token: a bot cannot read DMs between people. It reads DMs only (im:history),
 # so channel and group-DM threads come back NOSCOPE until the app gains channels/groups/mpim:history.
-KEYCHAIN_SERVICE = "pr-dm-listener-user"
 NO_ACCESS = {"missing_scope", "channel_not_found", "not_in_channel"}
 POLL = 120
 MAX_SECONDS = 16 * 3600
@@ -29,13 +28,6 @@ WAITS = Path.home() / ".claude" / "slack-waits"
 TICK = 2
 
 Message = dict[str, Any]
-
-
-def slack(method: str, token: str, **params: str) -> dict[str, Any]:
-    request = urllib.request.Request(f"https://slack.com/api/{method}?{urllib.parse.urlencode(params)}",
-                                     headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.load(response)
 
 
 def new_replies(messages: list[Message], after_ts: str, me: str) -> list[Message]:
@@ -75,15 +67,19 @@ def pushed_replies(reply_file: Path) -> list[Message]:
         return []
 
 
-def report(replies: list[Message]) -> None:
+def report(token: str, channel: str, replies: list[Message]) -> None:
     print("REPLY")
     for reply in replies:
-        print(json.dumps({"ts": reply["ts"], "user": reply.get("user"), "text": reply.get("text", "")}))
+        try:
+            react(token, channel, reply["ts"])
+            reacted = True
+        except (SlackError, OSError):
+            reacted = False  # the caller reacts with the Slack MCP tool instead
+        print(json.dumps({"ts": reply["ts"], "user": reply.get("user"), "text": reply.get("text", ""), "reacted": reacted}))
 
 
 def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
-    token = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"],
-                           capture_output=True, text=True, check=True).stdout.strip()
+    token = user_token()
     me = slack("auth.test", token)["user_id"]
     WAITS.mkdir(parents=True, exist_ok=True)
     registration = WAITS / f"{channel}-{thread_ts}.json"
@@ -97,7 +93,7 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
         while time.time() < deadline:
             replies = new_replies(pushed_replies(reply_file), after_ts, me)
             if replies:
-                report(replies)
+                report(token, channel, replies)
                 return
             live = connection(WAITS / ".connected")
             # A reply sent before registering, or while the listener was reconnecting, was never pushed:
@@ -115,7 +111,7 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
                     return
                 replies = new_replies(page.get("messages", []), after_ts, me)
                 if replies:
-                    report(replies)
+                    report(token, channel, replies)
                     return
                 polled_on = live
                 next_poll = float("inf") if live else time.time() + POLL

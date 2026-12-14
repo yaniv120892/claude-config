@@ -432,7 +432,8 @@ within seconds; while the listener is down it falls back to polling every 2
 minutes, idle 00:00–07:00. It gives up after 16 hours and dies with the
 session; say so. On exit, its first line is:
 
-- `REPLY`, then one JSON line per reply. When one is from the requester (the
+- `REPLY`, then one JSON line per reply, already reacted `:claude-eyes:` (a line with
+  `reacted: false`: add it with `slack_add_reaction`, `emoji: claude-eyes`). When one is from the requester (the
   parent message's `user`), invoke `pr-second-review` with the Slack link, or
   `pr-review` again after a draft-gate reply; it ends with the review-ready
   ping. Replies from anyone else: restart the watcher after the latest one.
