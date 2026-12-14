@@ -279,8 +279,12 @@ never has to start it. End the report with this line, which the caller runs at o
 asking:
 
 ```
-Next: /trigger-land <every PR URL sent, space-separated>
+Next: /trigger-land <every PR URL sent, space-separated> reviewer=<the reviewer, or auto-review>
 ```
+
+With `reviewer=`, the land session runs the review loop: it listens to this thread, answers each round
+with `address-pr-feedback`, and merges once every PR is approved. This skill's own send stands, so its
+first `ask-pr-review-slack` call finds the request already sent and only starts listening.
 
 Leave it out when a land session already owns the PRs: the request came from `/land` (its
 session name contains `-land-`), or `ListAgents` shows a `-land-` session whose name includes
