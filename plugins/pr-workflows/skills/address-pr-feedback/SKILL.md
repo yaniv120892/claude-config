@@ -236,17 +236,27 @@ also fails on the base branch or the previous head, or it fails in code the fixe
 does not hold `replied` back either. A red CI the fixes caused does: fix it first. If that push dismisses an approval,
 `ask-pr-review-slack` §4 sends `please approve again`.
 
-The message is a thread reply whose body is exactly `replied`. `replied` tells the reviewer every
+The message is a thread reply `replied <PR url>`, sent by script. `replied` tells the reviewer every
 item is answered, so it is false if one is not: when a check fails, fix that first, then send. Send
 one per review round: an earlier `replied` older than the reviewer's latest review or comment
 answered an earlier round, so this round still gets its own.
 
-- **Request came from a Slack thread (Step 0):** post `replied` in that thread with
-  `slack_send_message`, `thread_ts` set to the parent message's timestamp.
-- **Otherwise:** use the `ask-pr-review-slack` skill when it is installed — its §4 finds the PR's
-  review-request message in the reviewer's DM, replies in its thread, runs the per-round duplicate
-  check, and re-requests their review on GitHub. Without it, say in the report that the reviewer
-  was not notified.
+Find the thread, then post with the script (it prints the posted ts):
+
+| Who reviewed | Thread | Command |
+|---|---|---|
+| The review bot (`bazak-code-review`; the PR was sent with `ask-pr-review-slack auto-review`) | the auto-review message in its channel (`ask-pr-review-slack` §7; `slack_search_public_and_private` on the PR URL) | `slack_thread.py replied <channel> <thread_ts> <PR url> --bot <bot id>` |
+| A person | the request came from a Slack thread (Step 0): that thread; otherwise their review-request DM thread (`ask-pr-review-slack` §4 a–c, which also runs the per-round duplicate check) | `slack_thread.py replied <channel> <thread_ts> <PR url>` |
+
+`slack_thread.py` is `~/Develop/claude-config/scripts/pr-dm-listener/slack_thread.py`. Exit 3 means the token lacks
+`chat:write`: send the text it printed with `slack_send_message` (same channel and `thread_ts`)
+instead. For a person, also re-request their review on GitHub (`ask-pr-review-slack` §4).
+No thread found: say in the report that the reviewer was not notified.
+
+**Then listen to that thread, not GitHub,** in the background, with the ts just posted as the start:
+the bot's thread with `review_wait.py` (`ask-pr-review-slack` §7), a person's with
+`~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <channel> <thread_ts> <posted ts>`. Each reacts `:claude-eyes:` to what it picked up;
+an output line with `reacted: false` gets the reaction by `slack_add_reaction` (`emoji: claude-eyes`).
 
 ## Gate outward-facing actions
 
@@ -275,6 +285,8 @@ answered an earlier round, so this round still gets its own.
 | Silently fixing a generic/recurring pattern with no follow-up               | Ask the codify-rule question (Step 4a) before push — don't bury it in the Step 7 report |
 | Asking to codify something already in `AGENTS.md`/`CLAUDE.md`/`.claude/rules/` | Grep first (Step 4a) — only ask about genuinely new preferences                         |
 | Asking the user whether to tell the reviewer                                | Step 8 is pre-approved: send once its checks hold                                       |
+| A bare `replied`, or tagging a human reviewer with the bot's mention        | `slack_thread.py replied` with the PR URL; `--bot` only for the review bot (Step 8)      |
+| Watching GitHub for the reviewer's answer after `replied`                   | Watch the Slack thread (`wait_slack.py` / `review_wait.py`, Step 8)                     |
 | Missing a question asked in a review body                                   | Read `reviews` as well as threads and comments (Step 2); answer with an @-mention       |
 | Sending `replied` on Slack before every item is answered on GitHub          | Re-fetch the PR and run the Step 8 checks first                                         |
 | Holding `replied` until CI is green or Qodo has finished                    | Send once the fixes are pushed and replied to; CI and Qodo run behind it                |
