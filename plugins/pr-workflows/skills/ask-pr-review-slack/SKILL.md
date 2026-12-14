@@ -311,12 +311,19 @@ message's thread asks it to re-review; without the mention it does not wake.
 
 **Listen to the thread, not GitHub.** The bot posts one verdict per PR in that message's thread
 (`<repo>#<n>: approved on GitHub` or `rejected: <finding> …`), so that thread is where the round
-ends. After the first send and after every `replied`, arm an in-session `CronCreate` check every 5
-minutes that reads the thread with `slack_read_thread`, `oldest` = the ts of the message just sent,
-and stops once every PR sent has a verdict there. Then act on each: a rejection goes to
-`/pr-workflows:address-pr-feedback`, which ends in the next `replied`; tell the user which PRs
-were approved. Delete the check once the round has every verdict. A GitHub PR watcher that only
-waits for the bot's review is redundant here; CI watches still run.
+ends. The Desk's Slack socket listener records them, so nothing polls Slack. After the first send
+and after every `replied`, run in the background:
+
+```bash
+python3 ~/.claude/skills/desk/scripts/review_wait.py --channel {channel} --thread {request ts} \
+  --since {ts of the message just sent} --bot {bot-id} --pr <owner>/<repo>#<n> [--pr ...]
+```
+
+It exits, waking the session, once every PR has a verdict, printing one `{"pr", "verdict"}` line per
+PR. Then act on each: a rejection goes to `/pr-workflows:address-pr-feedback`, which ends in the
+next `replied`; tell the user which PRs were approved. A GitHub PR watcher that only waits for the
+bot's review is redundant here; CI watches still run. Without the Desk skill on this machine, read
+the thread with `slack_read_thread` when the user asks instead.
 
 Asking for this mode is the approval to send, as in §5. Report the returned `message_link`.
 
