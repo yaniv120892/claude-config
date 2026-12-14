@@ -32,7 +32,9 @@ async function slack(method, token, body = {}) {
     response = await request()
   }
   const json = await response.json()
-  if (!json.ok) throw new Error(`${method}: ${json.error}`)
+  if (!json.ok) {
+    throw Object.assign(new Error(`${method}: ${json.error}`), { slackError: json.error })
+  }
   return json
 }
 
@@ -136,7 +138,10 @@ async function listen(appToken, userToken) {
     recovering = true
     lastRecovery = Date.now()
     try {
-      await backfill({ slack: callSlack, inbox, ownUser })
+      const unavailable = await backfill({ slack: callSlack, inbox, ownUser })
+      if (unavailable) {
+        log(`DM catch-up skipped ${unavailable} unavailable Slack conversation(s)`)
+      }
     } catch (error) {
       log(error)
     } finally {

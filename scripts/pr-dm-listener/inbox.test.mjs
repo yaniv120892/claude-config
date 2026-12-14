@@ -55,3 +55,19 @@ test('failed history lookup leaves the previous checkpoint available for retry',
   await assert.rejects(backfill({ slack, inbox, ownUser: 'U1', through: '150.000000' }), /offline/)
   assert.equal(inbox.scannedThrough, '100.000000')
 })
+
+test('a DM with unavailable history does not block recovery in other conversations', async (context) => {
+  const inbox = openInbox(inboxPath(context), '100.000000')
+  const slack = async (method, { channel }) => {
+    if (method === 'conversations.list') {
+      return { channels: [{ id: 'D0' }, { id: 'D1' }] }
+    }
+    if (channel === 'D0') {
+      throw Object.assign(new Error('channel not found'), { slackError: 'channel_not_found' })
+    }
+    return { messages: [request] }
+  }
+  assert.equal(await backfill({ slack, inbox, ownUser: 'U1', through: '150.000000' }), 1)
+  assert.equal(inbox.scannedThrough, '150.000000')
+  assert.deepEqual(inbox.pending().map(([, entry]) => entry.ts), [request.ts])
+})

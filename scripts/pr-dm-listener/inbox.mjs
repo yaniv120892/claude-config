@@ -50,22 +50,36 @@ export async function backfill({ slack, inbox, ownUser, through = (Date.now() / 
   if (Number(through) <= Number(inbox.scannedThrough)) {
     return
   }
+  let unavailable = 0
   for await (const { id: channel } of pages(slack, 'conversations.list', 'channels', { types: 'im' })) {
-    const window = { channel, oldest: inbox.scannedThrough }
-    let latest = through
-    let cursor = ''
-    do {
-      const page = await slack('conversations.history', { ...window, latest, cursor, limit: 15 })
-      for (const message of page.messages) {
-        inbox.add({ ...message, channel }, ownUser)
+    try {
+      await recoverConversation({ slack, inbox, ownUser, channel, through })
+    } catch (error) {
+      if (error.slackError !== 'channel_not_found') {
+        throw error
       }
-      cursor = page.response_metadata?.next_cursor ?? ''
-      if (!cursor) {
-        latest = page.has_more ? page.messages.at(-1)?.ts : undefined
-      }
-    } while (latest)
+      // Slack can list historical DMs whose history it no longer serves.
+      unavailable++
+    }
   }
   inbox.advance(through)
+  return unavailable
+}
+
+async function recoverConversation({ slack, inbox, ownUser, channel, through }) {
+  const window = { channel, oldest: inbox.scannedThrough }
+  let latest = through
+  let cursor = ''
+  do {
+    const page = await slack('conversations.history', { ...window, latest, cursor, limit: 15 })
+    for (const message of page.messages) {
+      inbox.add({ ...message, channel }, ownUser)
+    }
+    cursor = page.response_metadata?.next_cursor ?? ''
+    if (!cursor) {
+      latest = page.has_more ? page.messages.at(-1)?.ts : undefined
+    }
+  } while (latest)
 }
 
 async function* pages(slack, method, items, args) {
