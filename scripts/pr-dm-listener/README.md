@@ -3,7 +3,15 @@
 A Slack DM containing a GitHub PR link pops a dialog; **Review** opens a workspace in the cmux
 `pr-reviews` group running Codex with `$pr-workflows:pr-review <url>`, with the PR in a browser tab.
 
-Slack pushes the DM over Socket Mode (no polling). The same connection serves `wait_slack.py`,
+Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener
+checks Slack DM history for missed top-level requests. It keeps pending requests on disk until you
+choose **Review** or **Dismiss**. The first run starts from the time the updated listener starts.
+
+The catch-up check needs the Slack app's **user** `im:read` scope to list DMs. On an existing install,
+add the scope, reinstall the app, and replace the user token in Keychain. Live requests still work
+with the old token.
+
+The same connection serves `wait_slack.py`,
 which `pr-review` runs to watch a review thread: it registers `<channel>-<thread_ts>.json` in
 `~/.claude/slack-waits/`, the listener appends each later thread reply to the matching `.reply`
 file, and the waiter exits on the first one not from you. While the listener is down (no live pid
@@ -22,7 +30,7 @@ uses a **user** token.
    display_information: { name: PR DM Listener }
    oauth_config:
      scopes:
-       user: [im:history, users:read, reactions:write, chat:write]
+       user: [im:read, im:history, users:read, reactions:write, chat:write]
    settings:
      event_subscriptions:
        user_events: [message.im]

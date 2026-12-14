@@ -2,12 +2,16 @@
 import { execFile } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
+import { backfill, openInbox } from './inbox.mjs'
 import { PR_URL, sessionName } from './name.mjs'
 
 const GROUP = 'pr-reviews'
 // wait_slack.py registers <channel>-<thread_ts>.json here and reads the .reply file this process appends to
 const WAITS = `${homedir()}/.claude/slack-waits`
+const RECOVERY_INTERVAL = 15 * 60_000
+const WAKE_CHECK_INTERVAL = 15_000
 const CONNECTED = `${WAITS}/.connected`
 const exec = promisify(execFile)
 const sh = async (cmd, args) =>
@@ -15,12 +19,19 @@ const sh = async (cmd, args) =>
 const log = (e) => console.error(new Date().toISOString(), e?.message ?? e)
 
 async function slack(method, token, body = {}) {
-  const res = await fetch(`https://slack.com/api/${method}`, {
+  const request = () => fetch(`https://slack.com/api/${method}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: new URLSearchParams(body),
+    signal: AbortSignal.timeout(20_000),
   })
-  const json = await res.json()
+  let response = await request()
+  while (response.status === 429) {
+    const seconds = Number(response.headers.get('retry-after')) || 60
+    await delay(seconds * 1000)
+    response = await request()
+  }
+  const json = await response.json()
   if (!json.ok) throw new Error(`${method}: ${json.error}`)
   return json
 }
@@ -38,14 +49,22 @@ async function confirm(text) {
   try {
     const out = await sh('osascript', [
       '-e', 'on run argv',
-      '-e', 'display dialog (item 1 of argv) with title "PR review request" buttons {"Dismiss", "Review"} default button "Review" giving up after 300',
+      '-e', 'display dialog (item 1 of argv) with title "PR review request" buttons {"Dismiss", "Review"} default button "Review"',
       '-e', 'end run',
       text,
     ])
     return out.includes('button returned:Review')
-  } catch {
-    return false // Esc raises -128
+  } catch (error) {
+    if (error.stderr?.includes('(-128)')) {
+      return false
+    }
+    throw error
   }
+}
+
+export function reviewCommand(target) {
+  const prompt = `$pr-workflows:pr-review ${target} — keep the existing cmux workspace name.`
+  return `codex --model gpt-6.2-sol -c model_reasoning_effort=medium '${prompt.replaceAll("'", "'\\''")}'`
 }
 
 async function openReview({ name, url, repo, target }) {
@@ -54,14 +73,11 @@ async function openReview({ name, url, repo, target }) {
     'workspace', 'create', '--name', name,
     '--cwd', existsSync(dir) ? dir : `${homedir()}/bazak`,
     '--group', await ensureGroup(),
-    // Single quotes: the shell would expand $pr in double quotes
-    '--command', `codex '$pr-workflows:pr-review ${target}'`,
+    '--command', reviewCommand(target),
   ])
   const workspace = out.match(/workspace:\d+/)[0]
-  await sh('cmux', ['new-surface', '--type', 'browser', '--url', url, '--workspace', workspace, '--focus', 'false'])
+  await sh('cmux', ['new-surface', '--type', 'browser', '--url', url, '--workspace', workspace, '--focus', 'false']).catch(log)
 }
-
-const seen = new Set()
 
 export function deliverThreadReply(event, dir = WAITS) {
   if (!event.thread_ts || event.ts === event.thread_ts) return
@@ -72,43 +88,110 @@ export function deliverThreadReply(event, dir = WAITS) {
   appendFileSync(`${base}.reply`, JSON.stringify({ ts: event.ts, user: event.user, text: event.text ?? '' }) + '\n')
 }
 
-async function onEvent({ event_id, event, authorizations }, userToken) {
-  if (event?.type !== 'message' || event.channel_type !== 'im') return
-  if (!event.subtype || event.subtype === 'thread_broadcast') deliverThreadReply(event)
-  if (event.subtype) return
-  if (event.user === authorizations?.[0]?.user_id || seen.has(event_id)) return
-  const match = event.text?.match(PR_URL)
-  if (!match) return
-  seen.add(event_id)
-
-  const [url, slug, repo, number] = match
+async function promptForReview({ channel, ts, user: sender, url }, userToken) {
+  const [, slug, repo, number] = url.match(PR_URL)
   const [pr, { user }] = await Promise.all([
     sh('gh', ['pr', 'view', number, '--repo', slug, '--json', 'title,author,headRefName']).then(JSON.parse),
-    slack('users.info', userToken, { user: event.user }),
+    slack('users.info', userToken, { user: sender }),
   ])
   const developer = user.profile.first_name || user.real_name || pr.author.login
   const name = sessionName({ developer, title: pr.title, branch: pr.headRefName, repo, number })
   if (await confirm(`${user.real_name} sent ${slug}#${number}\n${pr.title}\n\nRun Codex pr-review?`)) {
     // The skill reacts and replies in the thread only when it is handed the Slack message, not the bare PR URL
-    const { permalink } = await slack('chat.getPermalink', userToken, { channel: event.channel, message_ts: event.ts }).catch((e) => (log(e), {}))
+    const { permalink } = await slack('chat.getPermalink', userToken, { channel, message_ts: ts }).catch((e) => (log(e), {}))
     await openReview({ name, url, repo, target: permalink ?? url })
   }
 }
 
 async function listen(appToken, userToken) {
+  const inbox = openInbox(`${WAITS}/review-inbox`)
+  const callSlack = (method, args) => slack(method, userToken, args)
+  const { user_id: ownUser } = await callSlack('auth.test')
+  let prompting = false
+  async function promptPending() {
+    if (prompting) {
+      return
+    }
+    prompting = true
+    try {
+      for (const [key, request] of inbox.pending()) {
+        try {
+          await promptForReview(request, userToken)
+          inbox.finish(key)
+        } catch (error) {
+          log(error)
+        }
+      }
+    } finally {
+      prompting = false
+    }
+  }
+
+  let recovering = false
+  let lastRecovery = 0
+  async function recover() {
+    if (recovering) {
+      return
+    }
+    recovering = true
+    lastRecovery = Date.now()
+    try {
+      await backfill({ slack: callSlack, inbox, ownUser })
+    } catch (error) {
+      log(error)
+    } finally {
+      recovering = false
+      await promptPending()
+    }
+  }
+
+  let socket
+  let lastTick = Date.now()
+  setInterval(() => {
+    const now = Date.now()
+    const woke = now - lastTick > 2 * WAKE_CHECK_INTERVAL
+    if (woke) {
+      socket?.close()
+    }
+    if (woke || now - lastRecovery >= RECOVERY_INTERVAL) {
+      recover().catch(log)
+    }
+    lastTick = now
+    promptPending().catch(log)
+  }, WAKE_CHECK_INTERVAL)
+  promptPending().catch(log)
   for (;;) {
     try {
       const { url } = await slack('apps.connections.open', appToken)
       await new Promise((resolve) => {
         const ws = new WebSocket(url)
+        socket = ws
         ws.onmessage = ({ data }) => {
           const msg = JSON.parse(data)
+          if (msg.type === 'hello') {
+            writeFileSync(CONNECTED, String(process.pid))
+            recover().catch(log)
+          }
+          if (msg.type === 'events_api') {
+            const { event } = msg.payload
+            try {
+              if (event?.type === 'message' && event.channel_type === 'im') {
+                inbox.add(event, ownUser)
+                if (!event.subtype || event.subtype === 'thread_broadcast') {
+                  deliverThreadReply(event)
+                }
+                promptPending().catch(log)
+              }
+            } catch (error) {
+              log(error)
+              return
+            }
+          }
           if (msg.envelope_id) ws.send(JSON.stringify({ envelope_id: msg.envelope_id }))
-          if (msg.type === 'hello') writeFileSync(CONNECTED, String(process.pid))
-          if (msg.type === 'events_api') onEvent(msg.payload, userToken).catch(log)
           if (msg.type === 'disconnect') ws.close()
         }
         ws.onclose = () => {
+          socket = undefined
           rmSync(CONNECTED, { force: true })
           resolve()
         }
@@ -124,5 +207,5 @@ async function listen(appToken, userToken) {
 const secret = (service) => sh('security', ['find-generic-password', '-s', service, '-w'])
 if (import.meta.main) {
   mkdirSync(WAITS, { recursive: true })
-  listen(await secret('pr-dm-listener-app'), await secret('pr-dm-listener-user'))
+  await listen(await secret('pr-dm-listener-app'), await secret('pr-dm-listener-user'))
 }

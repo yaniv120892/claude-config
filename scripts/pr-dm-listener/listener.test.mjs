@@ -1,8 +1,9 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
-import { deliverThreadReply } from './listener.mjs'
+import { deliverThreadReply, reviewCommand } from './listener.mjs'
 
 const reply = (ts, extra = {}) => ({ channel: 'D1', thread_ts: '100.1', ts, user: 'U2', text: ts, ...extra })
 
@@ -22,4 +23,13 @@ test('ignores unregistered threads and top-level messages', () => {
   deliverThreadReply(reply('100.1'), dir)
   deliverThreadReply({ channel: 'D1', ts: '300.2', user: 'U2', text: 'x' }, dir)
   assert.equal(existsSync(`${dir}/D1-100.1.reply`), false)
+})
+
+test('launches the skill with the pinned model, medium effort, and the developer-first name', () => {
+  const target = "https://example.slack.com/archives/D1/p123'quoted"
+  const output = execFileSync('sh', ['-c', `codex() { printf '%s\n' "$@"; }; ${reviewCommand(target)}`], { encoding: 'utf8' })
+  assert.deepEqual(output.trimEnd().split('\n'), [
+    '--model', 'gpt-6.2-sol', '-c', 'model_reasoning_effort=medium',
+    `$pr-workflows:pr-review ${target} — keep the existing cmux workspace name.`,
+  ])
 })
