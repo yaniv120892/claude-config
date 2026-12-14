@@ -1,0 +1,8 @@
+theme = light:Catppuccin Latte,dark:Catppuccin Mocha
+font-size = 13
+background-opacity = 0.97
+mouse-hide-while-typing = true
+window-padding-x = 8
+window-padding-y = 4
+scrollback-limit = 100000000
+copy-on-select = clipboard

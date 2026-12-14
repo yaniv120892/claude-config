@@ -45,6 +45,24 @@ key the repo's copy has and yours lacks, and never overwrites one you have. Anyt
 
 Add `--profile work` or `--target ~/.claude-personal` for a second profile.
 
+### Optional macOS terminal setup
+
+From a permanent checkout, run `./setup-terminal.sh` with Homebrew on your
+shell path. It installs fzf, zsh-autosuggestions and zsh-syntax-highlighting.
+It adds one source line to your Zsh startup file. Keep credentials and
+machine-specific commands in that local file. Remove any previous standalone
+copies of these plugin bindings before enabling them here.
+
+Open a new terminal tab. Tab accepts the inline suggestion or falls back to
+completion. Up and Down search history by prefix. Esc clears the command.
+Ctrl-R searches history with fzf.
+
+The installer adds missing Ghostty defaults, including copy on selection,
+and seeds cmux preferences on first setup. Existing cmux JSONC stays intact.
+Run `cmux reload-config` in a running instance. Files changed in place have
+backups under `~/.claude-config-backups/`. Run the script again for new
+terminal defaults. Zsh reads changes directly from this checkout.
+
 ### On Codex
 
 ```sh

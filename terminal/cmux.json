@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "app": { "reorderOnNotification": false },
+  "terminal": { "copyOnSelect": true },
+  "sidebar": {
+    "showBranchDirectory": false,
+    "notificationMessageLineLimit": 3
+  }
+}
