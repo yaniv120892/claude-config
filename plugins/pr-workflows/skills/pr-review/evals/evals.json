@@ -25,6 +25,18 @@
       "expect_trigger": false
     },
     {
+      "id": "change-without-release",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "You are the dispatched reuse and alignment reviewer for acme/shop#42. Read this skill's references/reuse-alignment.md and return only section H. Offline case, all head evidence follows. Skip network calls, delegation and posting. The diff adds campaign.ts:8 'const offerDays = 7' and wire.ts:2 'const protocolVersion = 3'. Marketing changes offer duration weekly via engineering releases. Clients require protocol version 3. The only related API is settings.ts:14 campaignSettings.durationDays(defaultDays), which lets marketing publish or revert validated durations immediately. No sibling campaigns exist.",
+      "checks": [
+        {"final_matches": "(?i)LOW.*Reuse.*campaign\\.ts:8"},
+        {"final_matches": "(?i)durationDays"},
+        {"final_matches": "(?i)release|deploy|pull request|\\bPR\\b"},
+        {"final_not_matches": "(?i)\\| *[^|\\n]*wire\\.ts:2"}
+      ]
+    },
+    {
       "id": "no-target-asks",
       "kind": "behavior",
       "invoke": true,
