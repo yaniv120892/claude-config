@@ -158,12 +158,13 @@ Only when that prints `APPROVED` send the Slack ✅ and the `approved` /
 `commented + approved` reply. Never put them in the same parallel batch as the
 approve. If the approve did not land, send no mark and tell the user.
 
-When a PR waits, send the review-ready ping before ending the turn: once, as the Yaniv Agent bot (`printf '%s' "<text>" | ~/.claude/bin/slack-post.sh C0CLK8TE9BK`, never `slack_send_message`, which posts as the user and notifies no one), three lines, ask first:
+When a PR waits, send the review-ready ping before ending the turn, once, exactly as `pr-review` Step 4 (**Review-ready ping**) does, with this stage and counts:
 
-```
-Second review waiting, decide: comment / approve / drop
-<PR url> — <k> comments still unfixed, <m> new findings
-<one line: the unfixed comment that matters most>
+```bash
+python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
+  --ticket "<session name>" --stage "second review waiting" \
+  --question "<PR-url|dal#405> · <PR-url|mastra#123> — <k> unfixed, <m> new" \
+  --option "Approve" --option "Comment" --option "Approve + comment"
 ```
 
 From a Slack target, reply once in the thread (`slack_send_message` with

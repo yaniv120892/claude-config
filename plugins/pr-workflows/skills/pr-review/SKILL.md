@@ -353,19 +353,21 @@ cmux notify --title "Review ready: <repo>#<n>" --body "<N> findings, waiting for
 
 For several PRs, name the first and count the rest in the title (`<repo>#<n> +<M-1> more`) and give the total in the body. With nothing to decide (no findings), send the same popup titled `Review done: <repo>#<n>` with body `no findings, nothing to post`.
 
-**Review-ready ping** — the user often starts a review and comes back hours later, so tell them it is waiting. Post once to channel `C0CLK8TE9BK` as the Yaniv Agent bot, three lines, ask first:
+**Review-ready ping** — the user often starts a review and comes back hours later, so tell them it is waiting. Post it once to channel `C0CLK8TE9BK` as the Yaniv Agent bot, with `ask.py` (run with `run_in_background: true`; it blocks until a button is pressed):
 
 ```bash
-printf '%s' "<text>" | ~/.claude/bin/slack-post.sh C0CLK8TE9BK
+python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
+  --ticket "<session name>" --stage "review ready" \
+  --question "<PR-url|dal#405> · <PR-url|mastra#123> — <N> findings" \
+  --option "Approve" --option "Comment" --option "Approve + comment"
 ```
 
-Never use `slack_send_message` for this ping: it posts as the user, and Slack never notifies anyone about their own message. A non-zero exit carries Slack's error; report it.
+- `--ticket` is the session name: the title of the cmux workspace whose id is `$CMUX_WORKSPACE_ID` (`cmux workspace list --json`), or the Claude session name outside cmux.
+- `--question` is one line: each PR as a `<url|repo#n>` link, short repo name (`dal`, `mastra`, `infra`, `gw-api`, `frontend`), then the counts. Nothing else; the findings stay in the terminal.
+- The script adds **Open in browser** (claude.ai session) and **Open in cmux** (the listener focuses this workspace) buttons, and an **Other…** button for free text such as "drop".
+- A non-zero exit carries Slack's error; report it. Never `slack_send_message` or `slack-post.sh` for this ping: the first posts as the user and notifies no one, the second has no buttons.
 
-```
-Review ready, decide: comment / approve / drop
-<PR url(s)> — <N> findings
-<one line: the finding that matters most>
-```
+The press is the batch approval: **Approve** approves with no comments, **Comment** posts the findings (Step 5), **Approve + comment** does both, Other is the user's own instruction. If the user answers in the terminal first, run `ask.py close <id> "<what they chose>"` before acting.
 
 Skip the Slack ping only when there is nothing to decide (no findings and the user already said to approve). The popup is sent either way.
 
