@@ -107,10 +107,11 @@ at waits for hours, and a guessed answer ships the wrong thing
 > Pattern: When the turn was started by something other than a message Yaniv just typed (a
 > Delivery Desk message, a watcher or background task exiting, a cron tick, another session) and
 > it reaches a decision that is his, ask with the `ask-yaniv` skill and stop that line of work.
-> His decisions: product behaviour the spec does not settle, a change of scope, who reviews, the
+> His decisions: product behaviour the spec does not settle, a change of scope, the
 > production gate, a force-push, messaging someone new, and a failure whose next step is not
 > obvious. An implementation choice takes your recommendation and goes on a "decisions taken"
-> list shown at the next gate. A fact is looked up.
+> list shown at the next gate. A fact is looked up. Who reviews is settled: the review bot
+> (`ask-pr-review-slack auto-review`) unless he names a person.
 > Avoid: Leaving the question only in chat; acting on your own recommendation for a decision
 > that is his; asking him for a fact.
 

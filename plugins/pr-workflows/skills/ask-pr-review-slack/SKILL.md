@@ -22,7 +22,8 @@ Take `<owner>` and `<repo>` from each PR URL, and normalize it to
 before matching, searching or sending it.
 
 - **One or more PR URLs** (or `#475`-style numbers plus a repo).
-- **One person** — the reviewer, or the word `auto-review` (§7) instead of a person.
+- **One person** — the reviewer, or the word `auto-review` (§7) instead of a person. With no
+  reviewer named, use `auto-review`: the review bot is the default reviewer, so never ask who reviews.
 
 Multiple PRs are a **stack** when they actually chain: each PR's base branch is the
 previous PR's head branch. Otherwise they are independent PRs, and go to the same reviewer
