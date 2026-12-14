@@ -1,7 +1,7 @@
 # pr-dm-listener
 
 A Slack DM containing a GitHub PR link pops a dialog; **Review** opens a workspace in the cmux
-`pr-reviews` group running `/pr-workflows:pr-review <url>`, with the PR in a browser tab.
+`pr-reviews` group running Codex with `$pr-workflows:pr-review <url>`, with the PR in a browser tab.
 
 Slack pushes the DM over Socket Mode (no polling). The same connection serves `wait_slack.py`,
 which `pr-review` runs to watch a review thread: it registers `<channel>-<thread_ts>.json` in
