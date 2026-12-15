@@ -35,10 +35,14 @@ with tempfile.TemporaryDirectory() as tmp:
 assert listener_pushes("D0BV8JDJWPQ")
 assert not listener_pushes("C0CDUKPBGLS"), "channel threads are never pushed, so they must keep polling"
 assert not listener_pushes("G123"), "group threads are never pushed either"
-with mock.patch.object(wait_slack.subprocess, "run") as run:
+with (
+    mock.patch.dict(os.environ, {"CMUX_SURFACE_ID": "surface:12"}),
+    mock.patch.object(wait_slack.subprocess, "run") as run,
+):
     wait_slack.send_to_surface("C1", "1.0", [{"text": "use A\nplease"}])
-assert [c.args[0] for c in run.call_args_list] == [
-    ["cmux", "send", "--paste", "--", "Slack thread reply (C1 1.0): use A please"],
-    ["cmux", "send", "--", "\\n"],
-], "the reply is pasted on one line, then Enter is pressed"
+run.assert_called_once_with(
+    ["cmux", "paste", "--surface", "surface:12", "--submit", "--", "Slack thread reply (C1 1.0): use A please"],
+    check=True,
+    stdout=wait_slack.subprocess.DEVNULL,
+)
 print("ok")
