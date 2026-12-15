@@ -18,8 +18,8 @@ thread with `slack_read_thread`, then:
 1. Find your last review ack — a reply that is exactly `commented` or
    `commented + approved`. The replies after it are the author's answer.
 2. No reply after it → the author has not asked for a re-check. Say so and stop.
-3. Load `slack_add_reaction` through `ToolSearch` and react `eyes` on the latest
-   reply after `commented`, so the author sees the re-check has started.
+3. Load `slack_add_reaction` through `ToolSearch` and react `claude-eyes` on the
+   latest reply after `commented`, so the author sees the re-check has started.
 4. Take every PR URL in the parent message as a target. Keep `channel_id` and
    `ts` — Steps 6 and 7 report back to that thread.
 
@@ -158,8 +158,8 @@ so pending or red CI does not hold it back. Name the CI state in one line
 afterwards.
 
 **Mark approval only after it is confirmed.** The approve can be denied or fail
-(a permission classifier, a 403), and a ✅ or `approved` reply sent alongside it
-tells the author something false. Run the approve on its own, then confirm
+(a permission classifier, a 403), and a reaction or `approved` reply sent
+alongside it tells the author something false. Run the approve on its own, then confirm
 the review state shows your `APPROVED`:
 
 ```bash
@@ -167,9 +167,10 @@ gh pr view <NUMBER> --repo <slug> --json reviews \
   --jq '[.reviews[] | select(.author.login == "<me>") | .state] | last'
 ```
 
-Only when that prints `APPROVED` send the Slack ✅ and the `approved` /
-`commented + approved` reply. Never put them in the same parallel batch as the
-approve. If the approve did not land, send no mark and tell the user.
+Only when that prints `APPROVED`, react `claude-dancing` on the Slack parent and
+send the `approved` / `commented + approved` reply. Never put them in the same
+parallel batch as the approve. If the approve did not land, send no mark and
+tell the user.
 
 When a PR waits, send the review-ready ping before ending the turn, once, exactly as `pr-review` Step 4 (**Review-ready ping**) does, with this stage and counts:
 
@@ -192,8 +193,7 @@ From a Slack target, reply once in the thread (`slack_send_message` with
 After a `commented` reply, watch the thread again exactly as `pr-review` Step 5
 (**Watch the thread**) says, so the requester's next answer starts another round.
 
-On approval, also react `white_check_mark` on the parent message. From a plain
-PR target, ask:
+From a plain PR target, ask:
 
 > "Done — approved. Want me to reply in a Slack thread? If so, drop the thread URL."
 

@@ -43,8 +43,9 @@ a plain target, say so in one line. Then stop. When the author later answers
 that the PRs are ready, the same Slack link is a first review again: that reply
 is not your `commented`, so the re-check rule above does not apply. When no
 target is a draft, load `slack_add_reaction` through `ToolSearch` and react
-`eyes` on the parent message (Slack targets only), so the asker sees the review
-has started.
+`claude-eyes` on the parent message (Slack targets only), so the asker sees the
+review has started. Use Claude custom emoji for automated reactions and reserve
+standard emoji for the user's own reactions.
 
 A branch, the current checkout, or local changes are not targets, even when the
 user names them outright ("review my current branch"). The current branch is
@@ -464,10 +465,10 @@ decision, so pending or red CI, declined comments and unverified UI do not hold
 it back. Name any of them in one line afterwards so the user knows what
 the approval went out with. Run it on its own and confirm the
 review state shows your `APPROVED` (`gh pr view <n> --repo <slug> --json
-reviews`) before any Slack mark: the approve can be denied or fail, and a ✅ or
-`approved` reply sent in the same batch would tell the author something false.
+reviews`) before any Slack mark: the approve can be denied or fail, and a
+reaction or `approved` reply sent in the same batch would tell the author something false.
 If it did not land, send no mark and tell the user. From a Slack target, once
 it is confirmed, react
-`white_check_mark` on the parent message and reply in the thread with exactly
+`claude-dancing` on the parent message and reply in the thread with exactly
 `approved` — unless this round also posted comments, in which case the one
 reply is `commented + approved` (Step 5).
