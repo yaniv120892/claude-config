@@ -238,7 +238,7 @@ python3 ~/Develop/claude-config/scripts/pr-dm-listener/slack_thread.py replied <
 That posts `replied <url>`, one line per PR for a stack or multi-PR request. For the re-approve row,
 send `please approve again - {url}` with `slack_send_message` instead. Exit 3 means the token lacks
 `chat:write`: send the text it printed with `slack_send_message`, same channel and `thread_ts`.
-Then watch the thread, not GitHub: `~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <reviewer's Slack ID> <request ts> <posted ts>` in the
+Then the caller watches the thread, not GitHub (return the command, do not start it): `~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <reviewer's Slack ID> <request ts> <posted ts>` in the
 background (land step 3); the reviewer's answer arrives there, already reacted `:claude-eyes:`.
 
 Only when step a finds no request message for the PR, send a new top-level message
@@ -321,10 +321,16 @@ When the bot's review leaves threads that the author then answers, ask it to re-
 message's thread with `slack_thread.py replied {channel} {request ts} <PR url> [...] --bot {bot-id}`
 (§4 d), which posts `<@{bot-id}> replied <url>`; without the mention it does not wake.
 
+**This skill runs forked, so it never starts a listener** — a background process started here is
+killed when the fork returns, and the caller then waits on a dead watcher. After sending, end the
+result with the exact `review_wait.py` (or `wait_slack.py`) command below, channel and request ts
+filled in, and the line "start this in the background"; the calling session runs it with
+`run_in_background` and confirms it with `pgrep -fl`.
+
 **Listen to the thread, not GitHub.** The bot posts one verdict per PR in that message's thread
 (`<repo>#<n>: approved on GitHub` or `rejected: <finding> …`), so that thread is where the round
 ends. The Desk's Slack socket listener records them, so nothing polls Slack. After the first send
-and after every `replied`, run in the background:
+and after every `replied`, the caller runs in the background:
 
 ```bash
 python3 ~/.claude/skills/desk/scripts/review_wait.py --channel {channel} --thread {request ts} \
