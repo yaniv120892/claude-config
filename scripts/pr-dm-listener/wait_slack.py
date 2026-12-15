@@ -77,11 +77,17 @@ def listener_pushes(channel: str) -> bool:
 
 
 def send_to_surface(channel: str, thread_ts: str, replies: list[Message]) -> None:
-    """Type the replies into the cmux surface this waiter was started from, then press Enter."""
+    """Submit the replies to the cmux surface this waiter was started from."""
     body = " | ".join(" ".join(reply.get("text", "").split()) for reply in replies)
     prompt = f"Slack thread reply ({channel} {thread_ts}): {body}"
-    for args in (["--paste", "--", prompt], ["--", "\\n"]):
-        subprocess.run(["cmux", "send", *args], check=False, capture_output=True)
+    surface = os.environ.get("CMUX_SURFACE_ID")
+    if not surface:
+        sys.exit("wait_slack.py: set CMUX_SURFACE_ID to the owning Codex surface")
+    subprocess.run(
+        ["cmux", "paste", "--surface", surface, "--submit", "--", prompt],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
 
 
 def report(token: str, channel: str, replies: list[Message]) -> None:

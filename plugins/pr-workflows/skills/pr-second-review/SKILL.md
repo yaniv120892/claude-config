@@ -181,6 +181,9 @@ python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
   --option "Approve" --option "Comment" --option "Approve + comment"
 ```
 
+On Codex in cmux, use the same `ask_review.py` handoff as [pr-review Step 4](../pr-review/SKILL.md#step-4--one-approval-for-the-batch).
+Pass the confirmed surface, then the arguments above.
+
 From a Slack target, reply once in the thread (`slack_send_message` with
 `channel_id` and `thread_ts` = `ts`) with exactly one of:
 

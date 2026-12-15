@@ -381,6 +381,11 @@ python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
 - The script adds **Open in browser** (claude.ai session) and **Open in cmux** (the listener focuses this workspace) buttons, and an **Other…** button for free text such as "drop".
 - A non-zero exit carries Slack's error; report it. Never `slack_send_message` or `slack-post.sh` for this ping: the first posts as the user and notifies no one, the second has no buttons.
 
+On Codex in cmux, run the bundled `ask_review.py` in the background. Pass the confirmed cmux surface as its first argument, then pass the same
+`ask.py` arguments shown above. The script submits the saved button decision to that Codex
+session with one `cmux paste --submit` call. Read the recorded decision by its Desk request ID
+before acting. The background output also carries free-text answers.
+
 The press is the batch approval: **Approve** approves with no comments, **Comment** posts the findings (Step 5), **Approve + comment** does both, Other is the user's own instruction. If the user answers in the terminal first, run `ask.py close <id> "<what they chose>"` before acting.
 
 Skip the Slack ping only when there is nothing to decide (no findings and the user already said to approve). The popup is sent either way.
@@ -447,7 +452,7 @@ again. A DM reply is pushed to the `pr-dm-listener` and the watcher wakes
 within seconds; a channel or group thread (the listener only gets DM events) and
 any thread while the listener is down are polled every 2 minutes, idle
 00:00–07:00. **On Codex add `--cmux-send`**: a Codex session is not woken when a
-background process exits, so the watcher types the reply into its own cmux pane. It gives up after 16 hours and dies with the
+background process exits. Set `CMUX_SURFACE_ID` to the confirmed surface so the watcher can submit the reply there. It gives up after 16 hours and dies with the
 session; say so. On exit, its first line is:
 
 - `REPLY`, then one JSON line per reply, already reacted `:claude-eyes:` (a line with
