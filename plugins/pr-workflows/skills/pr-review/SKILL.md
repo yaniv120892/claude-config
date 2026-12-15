@@ -443,9 +443,11 @@ python3 ~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <channel_id
 Run it with `run_in_background` (never `nohup … &`: nothing would wake the
 session), one per thread (`pgrep -fl wait_slack.py` first). `<your reply's ts>`
 is the `ts` the send returned, not the parent's, or every handled reply wakes it
-again. Slack pushes the reply to the `pr-dm-listener` and the watcher wakes
-within seconds; while the listener is down it falls back to polling every 2
-minutes, idle 00:00–07:00. It gives up after 16 hours and dies with the
+again. A DM reply is pushed to the `pr-dm-listener` and the watcher wakes
+within seconds; a channel or group thread (the listener only gets DM events) and
+any thread while the listener is down are polled every 2 minutes, idle
+00:00–07:00. **On Codex add `--cmux-send`**: a Codex session is not woken when a
+background process exits, so the watcher types the reply into its own cmux pane. It gives up after 16 hours and dies with the
 session; say so. On exit, its first line is:
 
 - `REPLY`, then one JSON line per reply, already reacted `:claude-eyes:` (a line with
@@ -453,8 +455,7 @@ session; say so. On exit, its first line is:
   parent message's `user`), invoke `pr-second-review` with the Slack link, or
   `pr-review` again after a draft-gate reply; it ends with the review-ready
   ping. Replies from anyone else: restart the watcher after the latest one.
-- `NOSCOPE`: its token reads DMs only, so a channel thread can't be watched.
-  Tell the user in one line.
+- `NOSCOPE`: its token cannot read this conversation. Tell the user in one line.
 - `TIMEOUT`: tell the user the requester never answered.
 
 ## Step 6 — Approve, only when told

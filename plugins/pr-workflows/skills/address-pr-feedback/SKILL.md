@@ -255,7 +255,7 @@ No thread found: say in the report that the reviewer was not notified.
 
 **Then listen to that thread, not GitHub,** in the background, with the ts just posted as the start:
 the bot's thread with `review_wait.py` (`ask-pr-review-slack` §7), a person's with
-`~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <channel> <thread_ts> <posted ts>`. Each reacts `:claude-eyes:` to what it picked up;
+`~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <channel> <thread_ts> <posted ts>` (on Codex add `--cmux-send`, which types the reply into the pane). Each reacts `:claude-eyes:` to what it picked up;
 an output line with `reacted: false` gets the reaction by `slack_add_reaction` (`emoji: claude-eyes`).
 
 ## Gate outward-facing actions

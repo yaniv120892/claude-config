@@ -6,10 +6,14 @@ NOSCOPE (the token cannot read this conversation), or TIMEOUT.
 While the pr-dm-listener is connected, Slack pushes the reply to it and it appends the reply to a file this
 script registered; otherwise it polls conversations.replies.
 
-usage: wait_slack.py <channel_id> <thread_ts> <after_ts> [--any-hour]
+usage: wait_slack.py <channel_id> <thread_ts> <after_ts> [--any-hour] [--cmux-send]
+
+--cmux-send also types the reply into this session's cmux surface: Codex is not woken when a background
+process exits, so without it the reply sits unseen until someone types in the pane.
 """
 import json
 import os
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -18,8 +22,8 @@ from typing import Any
 
 from slack_thread import SlackError, react, slack, token as user_token
 
-# The pr-dm-listener app's user token: a bot cannot read DMs between people. It reads DMs only (im:history),
-# so channel and group-DM threads come back NOSCOPE until the app gains channels/groups/mpim:history.
+# The pr-dm-listener app's user token: a bot cannot read DMs between people. The token reads channel threads too,
+# but the listener's event subscription is message.im only, so those are polled; NOSCOPE means the token lacks a scope.
 NO_ACCESS = {"missing_scope", "channel_not_found", "not_in_channel"}
 POLL = 120
 MAX_SECONDS = 16 * 3600
@@ -67,6 +71,19 @@ def pushed_replies(reply_file: Path) -> list[Message]:
         return []
 
 
+def listener_pushes(channel: str) -> bool:
+    """The listener forwards only DM events (message.im), so a channel or group thread has to be polled."""
+    return channel.startswith("D")
+
+
+def send_to_surface(channel: str, thread_ts: str, replies: list[Message]) -> None:
+    """Type the replies into the cmux surface this waiter was started from, then press Enter."""
+    body = " | ".join(" ".join(reply.get("text", "").split()) for reply in replies)
+    prompt = f"Slack thread reply ({channel} {thread_ts}): {body}"
+    for args in (["--paste", "--", prompt], ["--", "\\n"]):
+        subprocess.run(["cmux", "send", *args], check=False, capture_output=True)
+
+
 def report(token: str, channel: str, replies: list[Message]) -> None:
     print("REPLY")
     for reply in replies:
@@ -78,7 +95,7 @@ def report(token: str, channel: str, replies: list[Message]) -> None:
         print(json.dumps({"ts": reply["ts"], "user": reply.get("user"), "text": reply.get("text", ""), "reacted": reacted}))
 
 
-def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
+def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool, cmux_send: bool) -> None:
     token = user_token()
     me = slack("auth.test", token)["user_id"]
     WAITS.mkdir(parents=True, exist_ok=True)
@@ -94,6 +111,8 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
             replies = new_replies(pushed_replies(reply_file), after_ts, me)
             if replies:
                 report(token, channel, replies)
+                if cmux_send:
+                    send_to_surface(channel, thread_ts, replies)
                 return
             live = connection(WAITS / ".connected")
             # A reply sent before registering, or while the listener was reconnecting, was never pushed:
@@ -112,9 +131,11 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
                 replies = new_replies(page.get("messages", []), after_ts, me)
                 if replies:
                     report(token, channel, replies)
+                    if cmux_send:
+                        send_to_surface(channel, thread_ts, replies)
                     return
                 polled_on = live
-                next_poll = float("inf") if live else time.time() + POLL
+                next_poll = float("inf") if live and listener_pushes(channel) else time.time() + POLL
             time.sleep(TICK)
         print("TIMEOUT")
     finally:
@@ -123,7 +144,7 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool) -> None:
 
 
 if __name__ == "__main__":
-    args = [arg for arg in sys.argv[1:] if arg != "--any-hour"]
+    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     if len(args) != 3:
         sys.exit(__doc__)
-    main(*args, any_hour="--any-hour" in sys.argv)
+    main(*args, any_hour="--any-hour" in sys.argv, cmux_send="--cmux-send" in sys.argv)

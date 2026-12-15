@@ -14,7 +14,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from wait_slack import connection, pushed_replies
+from wait_slack import connection, listener_pushes, pushed_replies
 
 with tempfile.TemporaryDirectory() as tmp:
     marker, replies = Path(tmp) / ".connected", Path(tmp) / "D1-1.reply"
@@ -29,4 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert pushed_replies(replies) == []
     replies.write_text('{"ts": "2.0", "user": "THEM", "text": "a"}\n{"ts": "3.0", "user": "ME", "text": "b"}\n')
     assert new_replies(pushed_replies(replies), "1.0", "ME") == [{"ts": "2.0", "user": "THEM", "text": "a"}]
+assert listener_pushes("D0BV8JDJWPQ")
+assert not listener_pushes("C0CDUKPBGLS"), "channel threads are never pushed, so they must keep polling"
+assert not listener_pushes("G123"), "group threads are never pushed either"
 print("ok")
