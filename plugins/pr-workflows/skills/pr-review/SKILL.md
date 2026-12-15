@@ -1,7 +1,7 @@
 ---
 name: pr-review
 argument-hint: <PR numbers or URLs, or a Slack thread link> (one or more, required)
-allowed-tools: Bash(gh:*), Bash(git:*), Bash(python3:*), Bash(printf:*), Bash(pgrep:*), Bash(~/.claude/bin/slack-post.sh:*), Read, Grep, Glob, Agent, Skill, ToolSearch, mcp__notion__notion-search, mcp__notion__notion-fetch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
+allowed-tools: Bash(gh:*), Bash(git:*), Bash(cmux:*), Bash(python3:*), Bash(printf:*), Bash(pgrep:*), Bash(~/.claude/bin/slack-post.sh:*), Read, Grep, Glob, Agent, Skill, ToolSearch, mcp__notion__notion-search, mcp__notion__notion-fetch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
 description: Use when reviewing one or more pull requests named by number or URL — or by a Slack thread link that lists them — or when asked whether a PR is safe to merge. Requires explicit PR targets — it never reviews the current branch. For re-checking comments an author says they already fixed, use pr-second-review instead.
 ---
 
@@ -57,19 +57,32 @@ which PRs? — and you read no code until it is answered:
 - When the ask was about local changes, add that `/code-review` (on Codex,
   `codex review --uncommitted`) reviews a diff without a PR.
 
-**Name the session** once the targets are resolved, so the session list (often
-read on a phone, where long names truncate) says whose review this is and what
-it's about. One kebab-case token, no spaces, so it copies cleanly:
-`<TICKET>-review-<author>-<PRs>-<2-3-words>`, e.g.
-`RDBAZ-1526-review-dana-dal412-contact-images`. Ticket key from the title or
-branch (none → drop it), author is the PR author's login, PRs are
-`<short repo><n>` (more than two → `plus<N>`), the words say what the change is
-about. Keep it under ~50 characters. Only inside cmux (`$CMUX_SURFACE_ID` set);
-otherwise skip silently:
+### Name the review session and workspace
 
-```bash
-cmux send --surface "$CMUX_SURFACE_ID" "/rename <name>" && cmux send-key --surface "$CMUX_SURFACE_ID" Enter
-```
+After the draft gate, use the same name for the current session and its cmux
+workspace. If `pr-second-review` supplied a name for this round, reuse it as-is.
+Otherwise use `<TICKET>-review-<author>-<PRs>-<2-3-words>`, for example
+`RDBAZ-1526-review-dana-dal412-contact-images`. Take the ticket key from the
+first PR's title or branch (omit it if absent) and the author from that PR's
+login. Use `<short repo><n>` in target order, with `plus<N>` for the targets
+beyond the first two. Keep the name near 50 characters by shortening the topic.
+
+- **Codex session:** call `mcp__codex_tui__set_thread_title` with `title` set to
+  the review name and omit `threadId` to target the calling session. This works
+  without cmux.
+- **Claude Code session:** on the confirmed session surface, use
+  `cmux send --surface "$CMUX_SURFACE_ID" "/rename $review_name"` followed by
+  `cmux send-key --surface "$CMUX_SURFACE_ID" Enter`.
+- **cmux workspace:** use `$CMUX_WORKSPACE_ID` or the caller from
+  `cmux identify --json`. When Codex has neither, inspect `cmux workspace list
+  --json` and use the workspace ref only if its latest submitted message
+  uniquely matches this invocation. The focused workspace can belong to a
+  different session. With a confirmed workspace, run
+  `cmux workspace rename "$review_workspace" --title "$review_name"`.
+
+Use the host's return value or read back both titles to confirm the rename.
+Honor any explicit request to keep an existing title. Skip a cmux rename when
+the workspace cannot be identified. Carry the review name into the Step 4 ping.
 
 **Open every target in the cmux browser** so the reader can follow along. Inside
 cmux only, open exactly one tab per distinct PR (dedupe by `owner/repo#n`, so a
@@ -362,7 +375,7 @@ python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
   --option "Approve" --option "Comment" --option "Approve + comment"
 ```
 
-- `--ticket` is the session name: the title of the cmux workspace whose id is `$CMUX_WORKSPACE_ID` (`cmux workspace list --json`), or the Claude session name outside cmux.
+- `--ticket` is the review name confirmed in Step 1. If the user kept an existing title, use that title.
 - `--question` is one line: each PR as a `<url|repo#n>` link, short repo name (`dal`, `mastra`, `infra`, `gw-api`, `frontend`), then the counts. Nothing else; the findings stay in the terminal.
 - The script adds **Open in browser** (claude.ai session) and **Open in cmux** (the listener focuses this workspace) buttons, and an **Other…** button for free text such as "drop".
 - A non-zero exit carries Slack's error; report it. Never `slack_send_message` or `slack-post.sh` for this ping: the first posts as the user and notifies no one, the second has no buttons.
