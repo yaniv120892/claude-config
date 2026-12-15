@@ -122,6 +122,14 @@ at waits for hours, and a guessed answer ships the wrong thing
 > evidence comments need none.
 > Avoid: A question to Yaniv on the ticket (questions go through `ask-yaniv`); progress narration.
 
+**A Ticket's Sessions Share One cmux Workspace** — the Delivery Desk finds a ticket's session by
+workspace name and only hands work over when exactly one workspace matches, so a second workspace
+for the same ticket (2026-12-15: `RDBAZ-1597 dev landing`) leaves its PRs unanswered
+> Pattern: Start a helper session (land, QA, review) as a new split or tab in the current
+> workspace: `cmux new-split right --focus false --command "..."` (see `trigger-land`), or
+> `cmux new-surface --workspace "$CMUX_WORKSPACE_ID" --command "..."`.
+> Avoid: `cmux new-workspace` for a session that belongs to a ticket you already have a workspace for.
+
 ## GitHub Quota
 
 **Poll GitHub at 30 Seconds or Slower** — the 5,000/hr quota is shared by every session, agent
