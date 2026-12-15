@@ -307,7 +307,19 @@ The channel ID and the bot's Slack user ID live in the local file's `## Auto-rev
 | C0CDUKPBGLS | U0CEP6YJBUG |
 ```
 
-If the section is missing, ask the user for both and add it. Send one top-level message to that
+If the section is missing, ask the user for both and add it.
+
+**Check for an existing request first, per PR.** Other sessions (a Codex session, a land session, the
+user's own run) post to the same channel as the user, so a second request for one PR is easy to make
+and the bot answers it "already started". For each PR run `slack_search_public_and_private` on its
+normalized URL in the auto-review channel and take the bot-mention message whose first line holds it.
+A hit means the PR already has a thread: send nothing for it, report the thread's link, and end the
+result with the `review_wait.py` command for that thread (its `--since` is the thread's latest message
+ts). When the PR has a new head since the bot's last verdict there, ask for a re-review in the thread
+with `slack_thread.py replied` (below) instead of a new message. Only PRs with no hit go in the
+new message; when none are left, send nothing.
+
+Send one top-level message to that
 channel: the bot mention, then one line per PR with its normalized URL and its PR title (the title
 carries the ticket key, `RDBAZ-1526 - dal - ...`; when a title lacks one, put the ticket key before
 it). No emoji, quip or merge order:
