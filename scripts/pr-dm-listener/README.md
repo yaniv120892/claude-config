@@ -11,7 +11,7 @@ The catch-up check needs the Slack app's **user** `im:read` scope to list DMs. O
 add the scope, reinstall the app, and replace the user token in Keychain. Live requests still work
 with the old token.
 
-The same connection serves `wait_slack.py`,
+The same connection serves `wait_slack.py` (DM threads only: channel and group threads are polled every 2 minutes, and `--cmux-send` types a reply into the owning cmux pane for Codex, which a background exit does not wake),
 which `pr-review` runs to watch a review thread: it registers `<channel>-<thread_ts>.json` in
 `~/.claude/slack-waits/`, the listener appends each later thread reply to the matching `.reply`
 file, and the waiter exits on the first one not from you. While the listener is down (no live pid
