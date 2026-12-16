@@ -25,9 +25,8 @@ target, once each: the parent and a reply often name the same PR, so dedupe by
 `owner/repo#n`. Keep `channel_id` and `ts` — Steps 5 and 6 report back to that
 thread. A plain PR target touches no Slack.
 
-A thread that already holds your `commented` (or `commented + approved`) reply with another reply after it
-is a re-check, not a first review — check this before reacting. Invoke
-`pr-second-review` with the Slack link instead, and stop here.
+When the requester replies after your [comment acknowledgment](#slack-acknowledgment),
+invoke `pr-second-review` with the Slack link before reacting.
 
 **Draft gate** — a draft PR is not ready for review. Once every target is
 resolved, collect the metadata once per PR for the draft gate, naming, summary
@@ -43,8 +42,7 @@ session rename, no browser tab, no agents. From a Slack target, reply in the
 thread (`slack_send_message` with `channel_id` and `thread_ts` = `ts`) naming
 the drafts, e.g. `still draft: <repo>#<n>, <repo>#<m> — tell me when ready`; from
 a plain target, say so in one line. Then stop. When the author later answers
-that the PRs are ready, the same Slack link is a first review again: that reply
-is not your `commented`, so the re-check rule above does not apply. When no
+that the PRs are ready, the same Slack link starts a first review. When no
 target is a draft, load `slack_add_reaction` through `ToolSearch` and react
 `claude-eyes` on the parent message (Slack targets only), so the asker sees the
 review has started. Use Claude custom emoji for automated reactions and reserve
@@ -303,17 +301,33 @@ Use the agent's comment text for the sentences as-is; rewording loses the
 file:line anchoring the comment contract in `references/rubric.md` exists to
 produce.
 
-From a Slack target, after all selected comments post successfully, send one
-thread reply with the full body `commented` if at least one comment was posted. Use `slack_send_message` with
-`channel_id` and `thread_ts` set to the original thread. If the same decision
-also approves, let Step 6 settle approval before sending the single reply.
-Keep findings and requests for changes in the GitHub review. The exact reply
-text lets `pr-second-review` find the ack and lets the watcher start at its `ts`.
+For a Slack target, record which PRs received comments. If the decision also
+includes approval, wait for Step 6 before sending the acknowledgment.
 
-**Watch the thread** — from a Slack target, after every thread reply you send
-except one that ends in `approved` (the `commented` above, the draft-gate reply
-in Step 1), watch it so the requester's answer starts the next round without
-the user relaying it:
+### Slack acknowledgment
+
+Send one reply in the original Slack thread with `slack_send_message` and the
+original `channel_id` and `thread_ts`. Group PRs by actions completed on GitHub.
+Use one line per outcome, in this order, and keep target order within each line.
+Use comma-separated Slack links labeled `repo#number` and omit empty lines:
+
+```text
+commented + approved: <https://github.com/acme/widgets/pull/12|widgets#12>
+commented: <https://github.com/acme/api/pull/34|api#34>
+approved: <https://github.com/acme/cli/pull/56|cli#56>
+```
+
+Use only confirmed approvals and PRs where comments were posted. A failed
+approval leaves that PR on the `commented` line if it received comments.
+GitHub holds the findings and requests for changes.
+
+When reading the thread, a comment acknowledgment is a reply from your Slack
+identity with a `commented:` or `commented + approved:` line followed by
+GitHub PR links. Also recognize the legacy whole-message bodies `commented`
+and `commented + approved`. Count a reply once even when it has both lines.
+
+**Watch the thread** after a draft reply or an acknowledgment with a
+`commented:` line. Start the watcher at the timestamp of the single reply:
 
 ```bash
 python3 ~/Develop/claude-config/scripts/pr-dm-listener/wait_slack.py <channel_id> <ts> <your reply's ts>
@@ -347,11 +361,10 @@ the approval went out with. Run it on its own and confirm the
 review state shows your `APPROVED` (`gh pr view <n> --repo <slug> --json
 reviews`) before any Slack mark: the approve can be denied or fail, and a
 reaction or `approved` reply sent in the same batch would tell the author something false.
-If approval fails, report it. From a Slack target, once approval is confirmed
-for the requested batch, react `claude-dancing` on the parent message and send
-one thread reply. Use exactly `approved` for approval alone or
-`commented + approved` if this round also posted comments. If approval fails
-after comments were posted, send only `commented` and start the watcher.
+Report failed approvals. For a Slack target, react `claude-dancing` on the
+parent after all requested approvals are confirmed, then send the
+[acknowledgment](#slack-acknowledgment) with each PR's confirmed outcome. If
+only some approvals succeed, still include those PRs in the acknowledgment.
 
 **Close a second-review workspace** after every approval is confirmed and the
 Slack acknowledgment succeeds when required. Report the outcome first. Run `cmux workspace close "$review_workspace"` as the last action, using the

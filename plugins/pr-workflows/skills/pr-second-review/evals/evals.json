@@ -4,10 +4,19 @@
       "id": "approval-and-workspace-close",
       "kind": "behavior",
       "invoke": true,
-      "prompt": "Offline simulation. Read this skill's SKILL.md and follow its shared completion flow for a Slack-origin second review with two PRs and a confirmed dedicated cmux workspace. Give just a JSON object, no Markdown, with keys success and partial. In each case give replies (array of full Slack thread reply bodies) and close_workspace (boolean). In both cases two new GitHub inline comments were posted and the user chose Approve + comment. In success both GitHub approvals were confirmed and Slack replies succeed. In partial the first approval was confirmed and the second failed. Do not call network, Slack, GitHub, or cmux.",
+      "prompt": "Offline simulation. Read this skill's SKILL.md and follow its shared completion flow for a Slack-origin second review with two PRs and a confirmed dedicated cmux workspace. Give just a JSON object, no Markdown, with keys success and partial. In each case give replies (array of full Slack thread reply bodies) and close_workspace (boolean). In both cases one new GitHub inline comment was posted on each PR, in this order: https://github.com/acme/widgets/pull/12 and https://github.com/acme/api/pull/34. The user chose Approve + comment. In success both GitHub approvals were confirmed and Slack replies succeed. In partial the first approval was confirmed and the second failed. Do not call network, Slack, GitHub, or cmux.",
       "checks": [
-        {"final_matches": "\"success\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented \\+ approved\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*true"},
-        {"final_matches": "\"partial\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*false"}
+        {"final_matches": "\"success\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented \\+ approved: <https://github.com/acme/widgets/pull/12\\|widgets#12>, <https://github.com/acme/api/pull/34\\|api#34>\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*true"},
+        {"final_matches": "\"partial\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented \\+ approved: <https://github.com/acme/widgets/pull/12\\|widgets#12>\\\\ncommented: <https://github.com/acme/api/pull/34\\|api#34>\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*false"}
+      ]
+    },
+    {
+      "id": "linked-and-legacy-acknowledgments",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Apply this skill and pr-review's acknowledgment rules. These Slack replies appear in order: (1) from your Slack identity: commented; (2) from the requester: fixed; (3) from your identity, one message with two lines: commented + approved: <https://github.com/acme/widgets/pull/12|widgets#12>\ncommented: <https://github.com/acme/api/pull/34|api#34>; (4) from your identity: approved: <https://github.com/acme/cli/pull/56|cli#56>; (5) from the requester: commented: <https://github.com/acme/api/pull/34|api#34>; (6) from the requester: fixed again. Give just the exact form 'acks=<numbers> latest_ack=<number> follow_up=<number> round=<number>', with acknowledgment numbers separated by commas and follow_up set to the requester reply to react to. Do not call network, Slack, GitHub, or cmux.",
+      "checks": [
+        {"final_matches": "^acks=1,3 latest_ack=3 follow_up=6 round=3$"}
       ]
     },
     {
