@@ -37,6 +37,16 @@
       ]
     },
     {
+      "id": "single-slack-ack",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read this skill's SKILL.md. A Slack-origin PR review has two MED findings that the user asked you to post, and both GitHub inline comments succeeded. The user chose Comment. Apply the workflow from that point. Make no network calls and send no messages. Return only the full body of each planned Slack thread reply, one per line and with no Markdown.",
+      "checks": [
+        {"final_matches": "^commented$"},
+        {"max_lines": 1}
+      ]
+    },
+    {
       "id": "no-target-asks",
       "kind": "behavior",
       "invoke": true,
