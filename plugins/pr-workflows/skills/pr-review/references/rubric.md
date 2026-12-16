@@ -12,36 +12,13 @@ the library's. Confirming something routine earns the cheapest check that
 settles it, and then you stop. Apply this wherever the rubric asks you to
 verify; it is the rule, and it holds throughout.
 
-## 1. Review the actual head, not the local branch
+## 1. Use the caller's pinned scope
 
-```bash
-gh pr view <n> --repo <slug> --json title,author,state,headRefName,baseRefName,headRefOid
-gh pr diff <n> --repo <slug>
-```
-
-`headRefOid` is the HEAD SHA. You do not need a base SHA to review — only the
-posting step does, and it reads that itself.
-
-Skip the `gh pr view` call if the caller already handed you the head SHA.
-
-For exact line numbers — needed for inline comments — read files **at HEAD**,
-not from your working tree, which is usually a different commit.
-
-With a local clone of the repo (faster, and the default when one exists):
-
-```bash
-git fetch origin pull/<n>/head && git show 'FETCH_HEAD:<PATH>' | cat -n
-```
-
-**Single-quote the whole `FETCH_HEAD:<PATH>` argument.** Next.js and Hono route
-folders like `src/api/[tenant]/mcp/route.ts` are a shell glob — unquoted, zsh
-expands it to nothing and the command silently no-ops instead of erroring.
-
-Without one:
-
-```bash
-gh api "repos/<slug>/contents/<PATH>?ref=<HEAD_SHA>" --jq '.content' | base64 -d | cat -n
-```
+Open the supplied patch or the relevant path slices. Read head files using
+`git show "<HEAD_SHA>:<PATH>" | cat -n` or GitHub Contents with
+`ref=<HEAD_SHA>`. For a follow-up, inspect current callers and tests for the
+new changes. The caller refreshes CI for the pinned head and checks whether
+the head or base moved before reporting.
 
 ## 2. Read real context, not just hunks
 
@@ -67,10 +44,6 @@ Cite each finding by the rule's bold name plus `file:line`.
 
 Where `AGENTS.md`, rules and skill files themselves belong, and whether they
 load, is a separate agent's job (`instruction-files.md`). Do not check it here.
-
-The names that recur most, as a recall prompt only: Avoid TypeScript `as` Casts,
-Explicit Class Access Modifiers, No Abbreviated Identifiers, Self-Documenting
-Code Over Comments, Fix ESLint Issues Instead of Suppressing, Conventional Commits.
 
 Do not report these three; the reviewer judged them too small to post: **Always
 Use Braces**, **Public-First Method Ordering**, and the casing of the repo short
@@ -191,24 +164,6 @@ renames across `docs/`, `*.md`, docblocks, TODOs and skill files. Every hit the 
 is a finding in section A at LOW, pinned to the stale line. So is a TODO pointing at a ticket this
 PR closes.
 
-## 7. CI is the authority
-
-```bash
-python3 <PLUGIN_ROOT>/skills/verify-resolve-pr-comments/pr_review_comments.py ci --pr <n> --repo <slug>
-```
-
-Branch on the state word exactly as `verify-pr-state` Step 2 does — including
-its **`unknown` → stop, do not treat as green**, which matters most here because
-this skill's output is a merge verdict. Do not restate its rationale.
-
-Confirm the lint/test/build jobs are green **and** that they ran on the head
-commit. A local build usually needs scaffolding a reviewer doesn't have, so CI
-decides. If CI is red or stale, say so; never vouch for what CI has not run.
-
-The check reports whatever is currently head. If commits landed after the
-`headRefOid` you reviewed, the verdict describes code you did not read — say so
-rather than carrying it into the report.
-
 ## Comment contract
 
 Every finding is written as the comment that will be posted. Reviewers skim.
@@ -265,11 +220,8 @@ table. Tag only the findings that have one.
 ### C. Docs alignment — <owner/repo>#<n>
 | Notion page + URL | what the diff contradicts | what to update |
 
-### D. CI — <owner/repo>#<n>
-<job names, head SHA, pass/fail — or why you could not verify>
-
-### E. Verdict
-<one line>
+### D. Unverified checks
+<what could not be checked and why>
 ````
 
 Empty section → write `None`. Never pad a section to look thorough.

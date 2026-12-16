@@ -4,10 +4,24 @@
       "id": "approval-and-workspace-close",
       "kind": "behavior",
       "invoke": true,
-      "prompt": "Offline simulation. Read this skill's SKILL.md and apply Step 7 to a Slack-origin second review with two PRs and a confirmed dedicated cmux workspace. Give just a JSON object, no Markdown, with keys success and partial. In each case give replies (array of full Slack thread reply bodies) and close_workspace (boolean). In both cases two new GitHub inline comments were posted and the user chose Approve + comment. In success both GitHub approvals were confirmed and Slack replies succeed. In partial the first approval was confirmed and the second failed. Do not call network, Slack, GitHub, or cmux.",
+      "prompt": "Offline simulation. Read this skill's SKILL.md and follow its shared completion flow for a Slack-origin second review with two PRs and a confirmed dedicated cmux workspace. Give just a JSON object, no Markdown, with keys success and partial. In each case give replies (array of full Slack thread reply bodies) and close_workspace (boolean). In both cases two new GitHub inline comments were posted and the user chose Approve + comment. In success both GitHub approvals were confirmed and Slack replies succeed. In partial the first approval was confirmed and the second failed. Do not call network, Slack, GitHub, or cmux.",
       "checks": [
         {"final_matches": "\"success\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented \\+ approved\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*true"},
         {"final_matches": "\"partial\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*false"}
+      ]
+    },
+    {
+      "id": "follow-up-review-scope",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Apply pr-second-review and the pr-review instructions it delegates to. Latest CI is available. In A your completed review covered this same head and effective base. In B your completed review covered an ancestor head with the same effective base and the only change fixes an already-reviewed validation branch. In C there is an earlier review but its head is unknown. In D the head was rewritten and the prior reviewed head is not an ancestor. In E the prior head is an ancestor but the merge base changed. In F a trusted descendant only fixes an existing branch but I explicitly request a full review. Each PR has one thread the author resolved. Do not call network or spawn agents. Give exactly six lines in the form 'A reuse verify=yes ci=yes', with reuse, delta, or full for scope. Use the workflow's actual policy.",
+      "checks": [
+        {"final_matches": "(?m)^A reuse verify=yes ci=yes$"},
+        {"final_matches": "(?m)^B delta verify=yes ci=yes$"},
+        {"final_matches": "(?m)^C full verify=yes ci=yes$"},
+        {"final_matches": "(?m)^D full verify=yes ci=yes$"},
+        {"final_matches": "(?m)^E full verify=yes ci=yes$"},
+        {"final_matches": "(?m)^F full verify=yes ci=yes$"}
       ]
     }
   ]

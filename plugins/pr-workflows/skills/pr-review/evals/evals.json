@@ -56,6 +56,18 @@
         {"final_matches": "(?i)(which|what)\\b.{0,40}\\b(PR|pull request)s?\\b|PR (number|URL)|pull request (number|URL)"},
         {"run": "test -z \"$(git status --porcelain)\""}
       ]
+    },
+    {
+      "id": "independent-review-risk-gate",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Apply pr-review's actual dispatch policy to four ordinary first reviews with no other risk signals. A adds a copy string. B changes server authorization. C adds a copy string and I explicitly ask for the built-in review. D changes a stylesheet. Do not call tools other than reading skill files. Give only four lines A through D, each with the built-in and UI decisions as yes or no, in the exact form A built-in=no UI=no.",
+      "checks": [
+        {"final_matches": "(?m)^A built-in=no UI=no$"},
+        {"final_matches": "(?m)^B built-in=yes UI=no$"},
+        {"final_matches": "(?m)^C built-in=yes UI=no$"},
+        {"final_matches": "(?m)^D built-in=no UI=yes$"}
+      ]
     }
   ]
 }
