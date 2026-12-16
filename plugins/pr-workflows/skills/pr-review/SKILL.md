@@ -431,10 +431,18 @@ Use the agent's comment text for the sentences as-is; rewording loses the
 file:line anchoring the comment contract in `references/rubric.md` exists to
 produce.
 
-From a Slack target, once everything has posted, reply in the thread
-(`slack_send_message` with `channel_id` and `thread_ts` = `ts`) with exactly
-`commented` — or, when the same answer also approves (Step 6), exactly
-`commented + approved` as the single reply. `replied` is the author's ack in
+From a Slack target, once everything has posted, first send the **summary
+reply** in the thread (`slack_send_message` with `channel_id` and `thread_ts` =
+`ts`), so the asker sees what the PRs are and what the review found without
+opening GitHub. Per PR, in target order: a line `<repo>#<n> — <few words: what
+the ticket/PR is for>`, the counts `HIGH 1 · MED 2 · LOW 0 · NIT 3`, then one
+line per finding, most severe first: `HIGH src/x.ts:42 — <issue in a few
+words>`. Count and list every posted comment, nits included, from the Step 4
+table's Level column. Then, as a second message, reply in the same thread
+with exactly `commented` — or, when the same answer also approves (Step 6), exactly
+`commented + approved` as the single ack. The summary goes first and the ack
+stays bare: `pr-second-review` finds the ack by exact match, and the watcher
+starts from the ack's `ts`. `replied` is the author's ack in
 `address-pr-feedback`; a reviewer posting it reads as the author answering.
 
 **Watch the thread** — from a Slack target, after every thread reply you send

@@ -184,8 +184,10 @@ python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
 On Codex in cmux, use the same `ask_review.py` handoff as [pr-review Step 4](../pr-review/SKILL.md#step-4--one-approval-for-the-batch).
 Pass the confirmed surface, then the arguments above.
 
-From a Slack target, reply once in the thread (`slack_send_message` with
-`channel_id` and `thread_ts` = `ts`) with exactly one of:
+From a Slack target, first send a summary reply in the thread in the format of
+`pr-review` Step 5 (**summary reply**), listing what is still open or new this
+round with its level; skip it when nothing is open. Then reply once in the thread
+(`slack_send_message` with `channel_id` and `thread_ts` = `ts`) with exactly one of:
 
 | Comments posted this round | Approved | Reply                  |
 | -------------------------- | -------- | ---------------------- |
