@@ -61,6 +61,7 @@ stack you actually found; skip the rest rather than padding the report.
 - **Error handling**: user-facing errors surfaced with actionable messages, not swallowed.
 - **Security**: no secrets in code or client bundles, input validated at the boundary, no injection via string-built queries or commands.
 - **Sibling branches fail alike.** When one failure mode out of several is handled differently, ask why. A new path that stands in for an existing equivalent keeps that path's side effects — an accepted edit keeps the history a plain update writes.
+- **No branching on a tenant's name.** A condition that compares a tenant, customer or domain name to a literal (`tenant !== 'chat'`, `domain === 'keter-gb'`) is a hidden per-tenant setting: nobody finds it from the tenant's config, and a new tenant never gets it. Flag it — **MEDIUM**. The fix is a flag in the tenant's config, or the capability the name stands for. When the name must stay, require a one-line comment saying why that tenant is special; without it, it is a finding.
 - **Resolved threads count.** Read resolved review threads too; if the diff now does what the author argued against there and no commit message says why, ask.
 
 ### Stack specifics
