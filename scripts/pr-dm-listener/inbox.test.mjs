@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { backfill, openInbox, reviewUrl } from './inbox.mjs'
+import { automaticReviewThread, backfill, openInbox, reviewUrl } from './inbox.mjs'
 
 const request = { channel: 'D1', ts: '120.000001', user: 'U2', text: 'Please review https://github.com/acme/app/pull/42' }
 
@@ -99,4 +99,50 @@ test('a DM with unavailable history does not block recovery in other conversatio
   assert.equal(await backfill({ slack, inbox, ownUser: 'U1', through: '150.000000' }), 1)
   assert.equal(inbox.scannedThrough, '150.000000')
   assert.deepEqual(inbox.pending().map(([, entry]) => entry.ts), [request.ts])
+})
+
+const parent = { ...request, text: 'https://github.com/acme/app/pull/42 and https://github.com/acme/jobs/pull/19' }
+const tag = { ts: '140.000001', user: 'U2', text: '<@U1> please review both PRs' }
+
+function threadReview(messages, trigger = tag) {
+  return automaticReviewThread({
+    ownUser: 'U1', request: { channel: 'C1', thread_ts: parent.ts, ...trigger },
+    slack: async () => ({ messages }),
+  })
+}
+
+test('routes direct requests, resolves the whole batch, and ignores FYIs and requests to the bot', async () => {
+  assert.deepEqual(await threadReview([parent, tag]), {
+    url: 'https://github.com/acme/app/pull/42',
+    urls: ['https://github.com/acme/app/pull/42', 'https://github.com/acme/jobs/pull/19'],
+    followUp: false, previouslyCommented: false,
+  })
+  for (const text of ['<@U1> FYI', '<@U1> FYI. <@BOT> please review', '<@U10> please review']) {
+    assert.equal(await threadReview([parent, { ...tag, text }]), undefined)
+  }
+  assert.equal(await threadReview([tag]), undefined)
+  assert.equal(await threadReview([parent, { ...tag, bot_id: 'B1' }]), undefined)
+})
+
+test('routes one recheck per comment acknowledgment, including old acknowledgments', async () => {
+  const secondAsk = { ...tag, ts: '145.000001', text: '<@U1> could you re-review?' }
+  const unrelated = { ...tag, ts: '138.000001', user: 'U3' }
+  for (const text of ['commented *Sent using* <@U88>', 'commented: <https://github.com/acme/app/pull/42|app#42>']) {
+    const messages = [parent, { ts: '130.000001', user: 'U1', text }, unrelated, tag, secondAsk]
+    assert.equal((await threadReview(messages)).followUp, true)
+    assert.equal((await threadReview(messages, secondAsk)).followUp, false)
+    assert.equal((await threadReview(messages, unrelated)).followUp, false)
+  }
+  const laterComment = { user: 'U1', ts: '150.000001', text: 'commented' }
+  assert.equal((await threadReview([parent, tag, laterComment])).followUp, false)
+})
+
+
+test('auto-review channels can receive review asks in a thread parent', (context) => {
+  const inbox = openInbox(inboxPath(context))
+  const parent = { channel: 'C1', channel_type: 'channel', ts: '120.000001', user: 'U2', text: `<@U1> ${request.text}` }
+  inbox.add(parent, 'U1')
+  assert.deepEqual(inbox.pending(), [])
+  inbox.add(parent, 'U1', true)
+  assert.equal(inbox.pending()[0][1].thread_ts, parent.ts)
 })

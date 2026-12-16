@@ -1,9 +1,12 @@
 # pr-dm-listener
 
-A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. A human reply that
-tags you in a public or private channel thread also opens the dialog when that thread contains a
-GitHub PR link, unless a `pr-reviews` workspace for that PR already exists. **Review** opens a Codex workspace in the cmux `pr-reviews` group. For a channel
-mention, Codex runs `$pr-workflows:pr-review` with the parent thread link.
+A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. In channels listed in
+`~/.claude/slack-waits/auto-review-channels` (one Slack channel ID per line), the listener starts
+`pr-review` for direct human review requests in PR threads. It opens the session in cmux under
+`pr-reviews`. When the requester follows up after your comment acknowledgment, the listener sends
+`pr-second-review` to the existing session. A live thread watcher owns its follow-ups, so the
+listener leaves those to the watcher. Other channel tags keep the **Review / Dismiss** dialog.
+Restart the listener after changing the channel list.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener
 checks Slack DM history for missed top-level requests. It keeps pending requests on disk until you

@@ -108,7 +108,7 @@ def main(channel: str, thread_ts: str, after_ts: str, any_hour: bool, cmux_send:
     registration = WAITS / f"{channel}-{thread_ts}.json"
     reply_file = registration.with_suffix(".reply")
     reply_file.unlink(missing_ok=True)
-    registration.write_text(json.dumps({"after_ts": after_ts}))
+    registration.write_text(json.dumps({"after_ts": after_ts, "pid": os.getpid()}))
     try:
         deadline = time.time() + MAX_SECONDS
         next_poll = 0.0

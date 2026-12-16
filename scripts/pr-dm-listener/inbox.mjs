@@ -18,20 +18,22 @@ export function openInbox(path, initialTimestamp = timestamp()) {
 
   return {
     get scannedThrough() { return state.scannedThrough },
-    add({ channel, channel_type, ts, thread_ts, user, text, subtype, bot_id }, ownUser) {
+    add({ channel, channel_type, ts, thread_ts, user, text, subtype, bot_id }, ownUser, automatic = false) {
       if (!channel || !ts || !user || user === ownUser || subtype || bot_id) {
         return
       }
       const url = text?.match(PR_URL)?.[0]
       const inChannel = channel_type === 'channel' || channel_type === 'group'
-      if (inChannel ? !thread_ts || thread_ts === ts || !text?.includes(`<@${ownUser}>`) : !url) {
+      const reviewThread = inChannel && (automatic ? (thread_ts ?? ts) : thread_ts !== ts && thread_ts)
+      const shouldIgnore = inChannel ? !reviewThread || !text?.includes(`<@${ownUser}>`) : !url
+      if (shouldIgnore) {
         return
       }
       const key = `${channel}/${ts}`
       if (Object.hasOwn(state.requests, key)) {
         return
       }
-      const request = inChannel ? { channel, ts, user, url, thread_ts } : { channel, ts, user, url }
+      const request = inChannel ? { channel, ts, user, url, thread_ts: reviewThread } : { channel, ts, user, url }
       save({ ...state, requests: { ...state.requests, [key]: request } })
     },
     pending() {
@@ -63,6 +65,46 @@ export async function reviewUrl({ slack, request }) {
       return url
     }
   }
+}
+
+const DIRECT_REVIEW = /^(?:[\s,:–—-]|<https?:[^>]+>)*(?:(?:please\s+)?(?:review|re[- ]review|re[- ]approve)\b|(?:can|could|would)\s+(?:you|u)\s+(?:please\s+)?(?:review|re[- ]review|re[- ]approve|take (?:a|another) look)\b|security\s*·\s*approval gate\b)/i
+const REVIEW_REQUEST = /\b(?:please (?:review|re[- ]review|re[- ]approve|approve|take another look)|needs? your (?:review|approval))\b/i
+
+function reviewAsked(text, ownUser) {
+  const addressed = (text ?? '').split(`<@${ownUser}>`).slice(1).map((part) => part.split('<@')[0])
+  return addressed.some((part) => DIRECT_REVIEW.test(part) || REVIEW_REQUEST.test(part))
+}
+
+export async function automaticReviewThread({ slack, request, ownUser }) {
+  const messages = []
+  for await (const message of pages(slack, 'conversations.replies', 'messages', {
+    channel: request.channel, ts: request.thread_ts,
+  })) {
+    messages.push(message)
+  }
+  const trigger = messages.find(({ ts, user }) => ts === request.ts && user === request.user)
+  const requestedReview = trigger && !trigger.bot_id && reviewAsked(trigger.text, ownUser)
+  if (!requestedReview) {
+    return
+  }
+  const urls = new Set(messages.flatMap(({ text }) => [...(text ?? '').matchAll(new RegExp(PR_URL, 'g'))]
+    .map(([url]) => url)))
+  const acknowledgments = messages.filter(({ user, text }) => user === ownUser && isCommentAcknowledgment(text))
+  const lastAcknowledgment = acknowledgments.at(-1)
+  const requester = messages[0]?.user
+  const followUp = lastAcknowledgment && messages.find((message) =>
+    Number(message.ts) > Number(lastAcknowledgment.ts) && message.user === requester
+      && !message.bot_id && reviewAsked(message.text, ownUser))
+  const url = trigger.text.match(PR_URL)?.[0] ?? urls.values().next().value
+  if (url) {
+    return { urls: [...urls], url, followUp: followUp?.ts === request.ts, previouslyCommented: Boolean(lastAcknowledgment) }
+  }
+}
+
+function isCommentAcknowledgment(text = '') {
+  const body = text.replace(/\s+\*Sent using\*.*$/s, '').trim()
+  return /^commented(?: \+ approved)?$/i.test(body)
+    || /^commented(?: \+ approved)?:\s*<?https:\/\/github\.com\/[^\s>]+\/pull\/\d+/im.test(body)
 }
 
 export async function backfill({ slack, inbox, ownUser, through = (Date.now() / 1000 - 30).toFixed(6) }) {
