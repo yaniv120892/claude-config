@@ -30,9 +30,9 @@ thread with `slack_read_thread`, then:
 **Anti-recursion guard:** if your own task prompt already identifies you as the dispatched pr-second-review subagent, skip this section and Step 0, run Steps 1–5, and return.
 
 **Name this round before dispatch.** Use [Name the review session and workspace](../pr-review/SKILL.md#name-the-review-session-and-workspace)
-with the resolved PR targets and add `r<N>-` before the review name. For example,
-`r2-RDBAZ-1526-review-dana-dal412-contact-images` is the first re-check. Apply
-the new prefix to both titles and replace any prior round prefix.
+with the resolved PR targets and add `r<N>-` after the author (the author stays the prefix). For example,
+`Dana-r2-1526-dal412-contact-images` is the first re-check. Apply
+the new round marker to both titles and replace any prior one.
 
 - **Slack thread:** count your exact `commented` and `commented + approved`
   replies across all pages through the last review ack, then add one. Two acks

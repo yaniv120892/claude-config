@@ -62,10 +62,11 @@ which PRs? — and you read no code until it is answered:
 
 After the draft gate, use the same name for the current session and its cmux
 workspace. If `pr-second-review` supplied a name for this round, reuse it as-is.
-Otherwise use `<TICKET>-review-<author>-<PRs>-<2-3-words>`, for example
-`RDBAZ-1526-review-dana-dal412-contact-images`. Take the ticket key from the
-first PR's title or branch (omit it if absent) and the author from that PR's
-login. Use `<short repo><n>` in target order, with `plus<N>` for the targets
+Otherwise use `<Author>-<ticket number>-<PRs>-<2-3-words>`, for example
+`Dana-1526-dal412-contact-images`. Take the ticket number (`RDBAZ-1526` → `1526`,
+no project prefix) from the first PR's title or branch (omit it if absent). The
+author is a first name, capitalised, taken from that PR's login without its
+digits (`shlomo666` → `Shlomo`, `dima375` → `Dima`). Use `<short repo><n>` in target order, with `plus<N>` for the targets
 beyond the first two. Keep the name near 50 characters by shortening the topic.
 
 - **Codex session:** call `mcp__codex_tui__set_thread_title` with `title` set to
