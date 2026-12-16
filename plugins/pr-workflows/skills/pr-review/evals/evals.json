@@ -61,12 +61,13 @@
       "id": "independent-review-risk-gate",
       "kind": "behavior",
       "invoke": true,
-      "prompt": "Offline simulation. Apply pr-review's actual dispatch policy to four ordinary first reviews with no other risk signals. A adds a copy string. B changes server authorization. C adds a copy string and I explicitly ask for the built-in review. D changes a stylesheet. Do not call tools other than reading skill files. Give only four lines A through D, each with the built-in and UI decisions as yes or no, in the exact form A built-in=no UI=no.",
+      "prompt": "Offline simulation. Apply pr-review's actual dispatch policy. A is a first review of a PR that adds a copy string. B is a follow-up delta review of a copy-string change with no risk signals. C is a follow-up delta review of a change to server authorization. D is a follow-up delta review of a copy-string change where I explicitly ask for the built-in review. E is a first review of a stylesheet change. Do not call tools other than reading skill files. Give only five lines A through E, each with the built-in and UI decisions as yes or no, in the exact form A built-in=yes UI=no.",
       "checks": [
-        {"final_matches": "(?m)^A built-in=no UI=no$"},
-        {"final_matches": "(?m)^B built-in=yes UI=no$"},
+        {"final_matches": "(?m)^A built-in=yes UI=no$"},
+        {"final_matches": "(?m)^B built-in=no UI=no$"},
         {"final_matches": "(?m)^C built-in=yes UI=no$"},
-        {"final_matches": "(?m)^D built-in=no UI=yes$"}
+        {"final_matches": "(?m)^D built-in=yes UI=no$"},
+        {"final_matches": "(?m)^E built-in=yes UI=yes$"}
       ]
     }
   ]
