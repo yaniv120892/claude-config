@@ -358,15 +358,15 @@ Never approve on your own. If the user then tells you to approve a PR, run
 decision, so pending or red CI, declined comments and unverified UI do not hold
 it back. Name any of them in one line afterwards so the user knows what
 the approval went out with. Run it on its own and confirm the
-review state shows your `APPROVED` (`gh pr view <n> --repo <slug> --json
-reviews`) before any Slack mark: the approve can be denied or fail, and a
+review state shows your `APPROVED` for the current `headRefOid` (`gh pr view
+<n> --repo <slug> --json headRefOid,reviews`) before any Slack mark: the approve can be denied or fail, and a
 reaction or `approved` reply sent in the same batch would tell the author something false.
 Report failed approvals. For a Slack target, react `claude-dancing` on the
 parent after all requested approvals are confirmed, then send the
 [acknowledgment](#slack-acknowledgment) with each PR's confirmed outcome. If
 only some approvals succeed, still include those PRs in the acknowledgment.
 
-**Close a second-review workspace** after every approval is confirmed and the
+**Close the review workspace in any round** after every approval is confirmed and the
 Slack acknowledgment succeeds when required. Report the outcome first. Run `cmux workspace close "$review_workspace"` as the last action, using the
-workspace confirmed during naming. Keep it open while an approval or
-acknowledgment is pending or failed.
+workspace confirmed during naming. Close only a workspace dedicated to this review.
+Keep it open while an approval or acknowledgment is pending or failed.
