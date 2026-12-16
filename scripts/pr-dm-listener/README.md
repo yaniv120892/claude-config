@@ -2,7 +2,7 @@
 
 A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. A human reply that
 tags you in a public or private channel thread also opens the dialog when that thread contains a
-GitHub PR link. **Review** opens a Codex workspace in the cmux `pr-reviews` group. For a channel
+GitHub PR link, unless a `pr-reviews` workspace for that PR already exists. **Review** opens a Codex workspace in the cmux `pr-reviews` group. For a channel
 mention, Codex runs `$pr-workflows:pr-review` with the parent thread link.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener

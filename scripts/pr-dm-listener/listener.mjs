@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { backfill, openInbox, reviewUrl } from './inbox.mjs'
-import { PR_URL, sessionName } from './name.mjs'
+import { hasReviewWorkspace, PR_URL, sessionName } from './name.mjs'
 
 const GROUP = 'pr-reviews'
 // wait_slack.py registers <channel>-<thread_ts>.json here and reads the .reply file this process appends to
@@ -44,6 +44,11 @@ async function ensureGroup() {
   if (found) return found.ref
   const out = await sh('cmux', ['workspace-group', 'create', '--name', GROUP, '--idempotency-key', GROUP])
   return out.match(/workspace_group:\d+/)[0]
+}
+
+async function workspaceTitles() {
+  const { workspaces } = JSON.parse(await sh('cmux', ['workspace', 'list', '--json']))
+  return workspaces.map((w) => w.custom_title ?? '')
 }
 
 // The text reaches osascript as argv, never spliced into the script, so Slack content cannot inject AppleScript
@@ -99,6 +104,9 @@ async function promptForReview(request, userToken) {
     return
   }
   const [, slug, repo, number] = url.match(PR_URL)
+  if (threadTs && hasReviewWorkspace(await workspaceTitles(), repo, number)) {
+    return
+  }
   const [pr, { user }] = await Promise.all([
     sh('gh', ['pr', 'view', number, '--repo', slug, '--json', 'title,author,headRefName']).then(JSON.parse),
     slack('users.info', userToken, { user: sender }),

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { firstName, sessionName, PR_URL } from './name.mjs'
+import { firstName, hasReviewWorkspace, sessionName, PR_URL } from './name.mjs'
 
 test('house PR title with key and repo segments', () => {
   assert.equal(
@@ -24,4 +24,11 @@ test('developer is a capitalised first name, without the digits of a GitHub logi
   assert.equal(firstName('shlomo666'), 'Shlomo')
   assert.equal(firstName('dima375'), 'Dima')
   assert.equal(firstName('Dana Levi'), 'Dana')
+})
+
+test('hasReviewWorkspace matches the PR segment, not a longer number', () => {
+  const titles = ['pr-review-shlomo-1005-mastra1005-leonardo-guards']
+  assert.equal(hasReviewWorkspace(titles, 'bazak-mastra', '1005'), true)
+  assert.equal(hasReviewWorkspace(titles, 'bazak-mastra', '100'), false)
+  assert.equal(hasReviewWorkspace(titles, 'bazak-platform-dal', '1005'), false)
 })

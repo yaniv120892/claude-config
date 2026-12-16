@@ -10,9 +10,15 @@ export const firstName = (developer) => {
   return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
 }
 
+const shortRepo = (repo) => repo.replace(/^(bazak-platform-|bazak-|third-party-)/, '')
+
+// Titles embed the PR as {repo}{pr} between dashes; the other parts may change when the PR is retitled.
+export const hasReviewWorkspace = (titles, repo, number) =>
+  titles.some((title) => `-${title}-`.includes(`-${shortRepo(repo)}${number}-`))
+
 export function sessionName({ developer, title, branch, repo, number }) {
   const ticket = (title.match(TICKET) ?? branch.match(TICKET))?.[0]
-  const short = repo.replace(/^(bazak-platform-|bazak-|third-party-)/, '')
+  const short = shortRepo(repo)
   const subject = title.split(' - ').pop().replace(/^\w+(\([^)]*\))?:\s*/, '').replace(TICKET, '')
   const words = slugify(subject).split('-').slice(0, 4).join('-')
   return [firstName(developer), ticket?.split('-')[1], `${short}${number}`, words]
