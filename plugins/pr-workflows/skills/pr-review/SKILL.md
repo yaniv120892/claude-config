@@ -431,19 +431,12 @@ Use the agent's comment text for the sentences as-is; rewording loses the
 file:line anchoring the comment contract in `references/rubric.md` exists to
 produce.
 
-From a Slack target, once everything has posted, first send the **summary
-reply** in the thread (`slack_send_message` with `channel_id` and `thread_ts` =
-`ts`), so the asker sees what the PRs are and what the review found without
-opening GitHub. Per PR, in target order: a line `<repo>#<n> — <few words: what
-the ticket/PR is for>`, the counts `HIGH 1 · MED 2 · LOW 0 · NIT 3`, then one
-line per finding, most severe first: `HIGH src/x.ts:42 — <issue in a few
-words>`. Count and list every posted comment, nits included, from the Step 4
-table's Level column. Then, as a second message, reply in the same thread
-with exactly `commented` — or, when the same answer also approves (Step 6), exactly
-`commented + approved` as the single ack. The summary goes first and the ack
-stays bare: `pr-second-review` finds the ack by exact match, and the watcher
-starts from the ack's `ts`. `replied` is the author's ack in
-`address-pr-feedback`; a reviewer posting it reads as the author answering.
+From a Slack target, after all comments are posted, send exactly one thread
+reply with the full body `commented`. Use `slack_send_message` with
+`channel_id` and `thread_ts` set to the original thread. If the same decision
+also approves, let Step 6 settle approval before sending the single reply.
+Keep findings and requests for changes in the GitHub review. The exact reply
+text lets `pr-second-review` find the ack and lets the watcher start at its `ts`.
 
 **Watch the thread** — from a Slack target, after every thread reply you send
 except one that ends in `approved` (the `commented` above, the draft-gate reply
@@ -482,8 +475,8 @@ the approval went out with. Run it on its own and confirm the
 review state shows your `APPROVED` (`gh pr view <n> --repo <slug> --json
 reviews`) before any Slack mark: the approve can be denied or fail, and a
 reaction or `approved` reply sent in the same batch would tell the author something false.
-If it did not land, send no mark and tell the user. From a Slack target, once
-it is confirmed, react
-`claude-dancing` on the parent message and reply in the thread with exactly
-`approved` — unless this round also posted comments, in which case the one
-reply is `commented + approved` (Step 5).
+If approval fails, report it. From a Slack target, once approval is confirmed
+for the requested batch, react `claude-dancing` on the parent message and send
+one thread reply. Use exactly `approved` for approval alone or
+`commented + approved` if this round also posted comments. If approval fails
+after comments were posted, send only `commented` and start the watcher.

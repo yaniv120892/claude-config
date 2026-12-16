@@ -140,22 +140,19 @@ none), then the verdict. A second round adds one block between the header and
 that table: the **Round 1 comments** table from Step 4, so the reader sees
 what was fixed before what is new.
 
-`pr-review` merges its report, asks once, and posts on yes. From a Slack target,
-hold the thread reply until Step 7 settles approval — the round gets one reply.
+`pr-review` merges its report and posts GitHub comments on yes. Hand the
+approval decision and any Slack acknowledgment back to Step 7.
 
 ## Step 7 — Approve
 
-Approve a PR when every Step 4 comment is fixed and the Step 6 round raised
-nothing for it:
+If the user explicitly approves, approve the PRs they selected:
 
 ```bash
 gh pr review <NUMBER> --approve --repo <slug>
 ```
 
-A PR with an unfixed comment or a new finding waits: report it and approve only
-when the user says so. When they do, approve at once: their word is the decision,
-so pending or red CI does not hold it back. Name the CI state in one line
-afterwards.
+When the user approves, run the approval even if findings remain or CI is red
+or pending. Report those conditions with the result.
 
 **Mark approval only after it is confirmed.** The approve can be denied or fail
 (a permission classifier, a 403), and a reaction or `approved` reply sent
@@ -167,10 +164,8 @@ gh pr view <NUMBER> --repo <slug> --json reviews \
   --jq '[.reviews[] | select(.author.login == "<me>") | .state] | last'
 ```
 
-Only when that prints `APPROVED`, react `claude-dancing` on the Slack parent and
-send the `approved` / `commented + approved` reply. Never put them in the same
-parallel batch as the approve. If the approve did not land, send no mark and
-tell the user.
+When every PR in the batch has a confirmed approval, react `claude-dancing`
+on the Slack parent, if supplied. Report any failed or unconfirmed approval.
 
 When a PR waits, send the review-ready ping before ending the turn, once, exactly as `pr-review` Step 4 (**Review-ready ping**) does, with this stage and counts:
 
@@ -184,22 +179,24 @@ python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
 On Codex in cmux, use the same `ask_review.py` handoff as [pr-review Step 4](../pr-review/SKILL.md#step-4--one-approval-for-the-batch).
 Pass the confirmed surface, then the arguments above.
 
-From a Slack target, first send a summary reply in the thread in the format of
-`pr-review` Step 5 (**summary reply**), listing what is still open or new this
-round with its level; skip it when nothing is open. Then reply once in the thread
-(`slack_send_message` with `channel_id` and `thread_ts` = `ts`) with exactly one of:
+From a Slack target, send at most one reply in the original thread
+(`slack_send_message` with `channel_id` and `thread_ts` = `ts`). Use the exact
+body from the table. Keep findings and requests for changes in the GitHub
+review.
 
-| Comments posted this round | Approved | Reply                  |
-| -------------------------- | -------- | ---------------------- |
-| yes                        | yes      | `commented + approved` |
-| yes                        | no       | `commented`            |
-| no                         | yes      | `approved`             |
+| Comments posted this round | All approvals confirmed | Reply                  |
+| -------------------------- | ----------------------- | ---------------------- |
+| yes                        | yes                     | `commented + approved` |
+| yes                        | no                      | `commented`            |
+| no                         | yes                     | `approved`             |
+| no                         | no                      | Skip the reply         |
 
 After a `commented` reply, watch the thread again exactly as `pr-review` Step 5
 (**Watch the thread**) says, so the requester's next answer starts another round.
 
-From a plain PR target, ask:
-
-> "Done — approved. Want me to reply in a Slack thread? If so, drop the thread URL."
-
-and on a URL, reply `approved` in that thread.
+**Close the review workspace** after GitHub confirms your approval on every
+PR in the batch and the Slack acknowledgment succeeds when applicable. Report
+the outcome before closing. Use the cmux workspace confirmed during naming
+and run `cmux workspace close "$review_workspace"` as the final action. Leave
+it open when any approval or required acknowledgment is pending or failed, or
+when you cannot verify the workspace belongs to this review.

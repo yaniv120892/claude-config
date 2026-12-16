@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "approval-and-workspace-close",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read this skill's SKILL.md and apply Step 7 to a Slack-origin second review with two PRs and a confirmed dedicated cmux workspace. Give just a JSON object, no Markdown, with keys success and partial. In each case give replies (array of full Slack thread reply bodies) and close_workspace (boolean). In both cases two new GitHub inline comments were posted and the user chose Approve + comment. In success both GitHub approvals were confirmed and Slack replies succeed. In partial the first approval was confirmed and the second failed. Do not call network, Slack, GitHub, or cmux.",
+      "checks": [
+        {"final_matches": "\"success\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented \\+ approved\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*true"},
+        {"final_matches": "\"partial\"\\s*:\\s*\\{\\s*\"replies\"\\s*:\\s*\\[\\s*\"commented\"\\s*\\]\\s*,\\s*\"close_workspace\"\\s*:\\s*false"}
+      ]
+    }
+  ]
+}
