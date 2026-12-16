@@ -18,16 +18,21 @@ export function openInbox(path, initialTimestamp = timestamp()) {
 
   return {
     get scannedThrough() { return state.scannedThrough },
-    add({ channel, ts, user, text, subtype, bot_id }, ownUser) {
+    add({ channel, channel_type, ts, thread_ts, user, text, subtype, bot_id }, ownUser) {
+      if (!channel || !ts || !user || user === ownUser || subtype || bot_id) {
+        return
+      }
       const url = text?.match(PR_URL)?.[0]
-      if (!channel || !ts || !user || user === ownUser || subtype || bot_id || !url) {
+      const inChannel = channel_type === 'channel' || channel_type === 'group'
+      if (inChannel ? !thread_ts || thread_ts === ts || !text?.includes(`<@${ownUser}>`) : !url) {
         return
       }
       const key = `${channel}/${ts}`
       if (Object.hasOwn(state.requests, key)) {
         return
       }
-      save({ ...state, requests: { ...state.requests, [key]: { channel, ts, user, url } } })
+      const request = inChannel ? { channel, ts, user, url, thread_ts } : { channel, ts, user, url }
+      save({ ...state, requests: { ...state.requests, [key]: request } })
     },
     pending() {
       return Object.entries(state.requests).filter(([, request]) => request)
@@ -43,6 +48,20 @@ export function openInbox(path, initialTimestamp = timestamp()) {
         .filter(([key, request]) => request || Number(key.split('/')[1]) >= keepAfter))
       save({ scannedThrough: through, requests })
     },
+  }
+}
+
+export async function reviewUrl({ slack, request }) {
+  if (request.url || !request.thread_ts) {
+    return request.url
+  }
+  for await (const { text } of pages(slack, 'conversations.replies', 'messages', {
+    channel: request.channel, ts: request.thread_ts,
+  })) {
+    const url = text?.match(PR_URL)?.[0]
+    if (url) {
+      return url
+    }
   }
 }
 

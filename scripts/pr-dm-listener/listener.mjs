@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { homedir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { backfill, openInbox } from './inbox.mjs'
+import { backfill, openInbox, reviewUrl } from './inbox.mjs'
 import { PR_URL, sessionName } from './name.mjs'
 
 const GROUP = 'pr-reviews'
@@ -69,7 +69,7 @@ export function reviewCommand(target) {
   return `codex --model gpt-6.2-sol -c model_reasoning_effort=medium '${prompt.replaceAll("'", "'\\''")}'`
 }
 
-async function openReview({ name, url, repo, target }) {
+async function openReview({ name, url, repo, target, threadTs }) {
   const dir = `${homedir()}/bazak/${repo}`
   const out = await sh('cmux', [
     'workspace', 'create', '--name', name,
@@ -77,8 +77,10 @@ async function openReview({ name, url, repo, target }) {
     '--group', await ensureGroup(),
     '--command', reviewCommand(target),
   ])
-  const workspace = out.match(/workspace:\d+/)[0]
-  await sh('cmux', ['new-surface', '--type', 'browser', '--url', url, '--workspace', workspace, '--focus', 'false']).catch(log)
+  if (!threadTs) {
+    const workspace = out.match(/workspace:\d+/)[0]
+    await sh('cmux', ['new-surface', '--type', 'browser', '--url', url, '--workspace', workspace, '--focus', 'false']).catch(log)
+  }
 }
 
 export function deliverThreadReply(event, dir = WAITS) {
@@ -90,7 +92,12 @@ export function deliverThreadReply(event, dir = WAITS) {
   appendFileSync(`${base}.reply`, JSON.stringify({ ts: event.ts, user: event.user, text: event.text ?? '' }) + '\n')
 }
 
-async function promptForReview({ channel, ts, user: sender, url }, userToken) {
+async function promptForReview(request, userToken) {
+  const { channel, ts, thread_ts: threadTs, user: sender } = request
+  const url = await reviewUrl({ slack: (method, args) => slack(method, userToken, args), request })
+  if (!url) {
+    return
+  }
   const [, slug, repo, number] = url.match(PR_URL)
   const [pr, { user }] = await Promise.all([
     sh('gh', ['pr', 'view', number, '--repo', slug, '--json', 'title,author,headRefName']).then(JSON.parse),
@@ -98,10 +105,18 @@ async function promptForReview({ channel, ts, user: sender, url }, userToken) {
   ])
   const developer = user.profile.first_name || user.real_name || pr.author.login
   const name = sessionName({ developer, title: pr.title, branch: pr.headRefName, repo, number })
-  if (await confirm(`${user.real_name} sent ${slug}#${number}\n${pr.title}\n\nRun Codex pr-review?`)) {
+  const source = threadTs ? 'tagged you in a thread for' : 'sent'
+  if (await confirm(`${user.real_name} ${source} ${slug}#${number}\n${pr.title}\n\nRun Codex pr-review?`)) {
     // The skill reacts and replies in the thread only when it is handed the Slack message, not the bare PR URL
-    const { permalink } = await slack('chat.getPermalink', userToken, { channel, message_ts: ts }).catch((e) => (log(e), {}))
-    await openReview({ name, url, repo, target: permalink ?? url })
+    const { permalink } = await slack('chat.getPermalink', userToken, { channel, message_ts: threadTs ?? ts })
+      .catch((error) => {
+        if (threadTs) {
+          throw error
+        }
+        log(error)
+        return {}
+      })
+    await openReview({ name, url, repo, target: permalink ?? url, threadTs })
   }
 }
 
@@ -180,9 +195,9 @@ async function listen(appToken, userToken) {
           if (msg.type === 'events_api') {
             const { event } = msg.payload
             try {
-              if (event?.type === 'message' && event.channel_type === 'im') {
+              if (event?.type === 'message' && ['im', 'channel', 'group'].includes(event.channel_type)) {
                 inbox.add(event, ownUser)
-                if (!event.subtype || event.subtype === 'thread_broadcast') {
+                if (event.channel_type === 'im' && (!event.subtype || event.subtype === 'thread_broadcast')) {
                   deliverThreadReply(event)
                 }
                 promptPending().catch(log)

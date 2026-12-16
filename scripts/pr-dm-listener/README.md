@@ -1,15 +1,17 @@
 # pr-dm-listener
 
-A Slack DM containing a GitHub PR link pops a dialog; **Review** opens a workspace in the cmux
-`pr-reviews` group running Codex with `$pr-workflows:pr-review <url>`, with the PR in a browser tab.
+A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. A human reply that
+tags you in a public or private channel thread also opens the dialog when that thread contains a
+GitHub PR link. **Review** opens a Codex workspace in the cmux `pr-reviews` group. For a channel
+mention, Codex runs `$pr-workflows:pr-review` with the parent thread link.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener
 checks Slack DM history for missed top-level requests. It keeps pending requests on disk until you
 choose **Review** or **Dismiss**. The first run starts from the time the updated listener starts.
 
-The catch-up check needs the Slack app's **user** `im:read` scope to list DMs. On an existing install,
-add the scope, reinstall the app, and replace the user token in Keychain. Live requests still work
-with the old token.
+DM catch-up needs the Slack app's **user** `im:read` scope. Channel mentions are live and need
+the `message.channels` and `message.groups` user events. If you add user scopes to an existing
+install, reinstall the app and replace its user token in Keychain.
 
 The same connection serves `wait_slack.py` (DM threads only: channel and group threads are polled every 2 minutes, and `--cmux-send` types a reply into the owning cmux pane for Codex, which a background exit does not wake),
 which `pr-review` runs to watch a review thread: it registers `<channel>-<thread_ts>.json` in
@@ -30,10 +32,10 @@ uses a **user** token.
    display_information: { name: PR DM Listener }
    oauth_config:
      scopes:
-       user: [im:read, im:history, users:read, reactions:write, chat:write]
+       user: [im:read, im:history, channels:history, groups:history, users:read, reactions:write, chat:write]
    settings:
      event_subscriptions:
-       user_events: [message.im]
+       user_events: [message.im, message.channels, message.groups]
      socket_mode_enabled: true
    ```
 

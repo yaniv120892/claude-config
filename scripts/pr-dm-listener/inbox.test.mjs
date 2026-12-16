@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { backfill, openInbox } from './inbox.mjs'
+import { backfill, openInbox, reviewUrl } from './inbox.mjs'
 
 const request = { channel: 'D1', ts: '120.000001', user: 'U2', text: 'Please review https://github.com/acme/app/pull/42' }
 
@@ -12,6 +12,35 @@ function inboxPath(context) {
   context.after(() => rmSync(dir, { recursive: true, force: true }))
   return join(dir, 'inbox.json')
 }
+
+test('queues a human channel reply tagging the owner and finds the PR in its thread', async (context) => {
+  const path = inboxPath(context)
+  const inbox = openInbox(path)
+  const reply = {
+    channel: 'C1', channel_type: 'channel', ts: '130.000001', thread_ts: '120.000001',
+    user: 'U2', text: '<@U1> please review the PR',
+  }
+  inbox.add({ ...reply, ts: '125.000001', bot_id: 'B1', text: `<@U1> ${request.text}` }, 'U1')
+  inbox.add({ ...reply, ts: '126.000001', text: `<@U10> ${request.text}` }, 'U1')
+  inbox.add({ ...reply, ts: '127.000001', user: 'U1' }, 'U1')
+  inbox.add({ ...reply, ts: '128.000001', thread_ts: undefined, text: `<@U1> ${request.text}` }, 'U1')
+  inbox.add(reply, 'U1')
+
+  const restarted = openInbox(path)
+  restarted.add(reply, 'U1')
+  assert.deepEqual(restarted.pending(), [[`C1/${reply.ts}`, {
+    channel: 'C1', ts: reply.ts, thread_ts: reply.thread_ts, user: 'U2',
+  }]])
+  const pending = restarted.pending()[0][1]
+  const slack = async (method, args) => {
+    assert.equal(method, 'conversations.replies')
+    assert.equal(args.channel, 'C1')
+    assert.equal(args.ts, reply.thread_ts)
+    return { messages: [request, reply] }
+  }
+  assert.equal(await reviewUrl({ slack, request: pending }), 'https://github.com/acme/app/pull/42')
+  assert.equal(await reviewUrl({ slack: async () => ({ messages: [reply] }), request: pending }), undefined)
+})
 
 test('recovers missed DMs, deduplicates live events, and retains only pending requests after restart', async (context) => {
   const path = inboxPath(context)
