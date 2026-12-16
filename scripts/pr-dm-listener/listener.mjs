@@ -71,7 +71,7 @@ async function confirm(text) {
 }
 
 export function reviewCommand(target, prompt = `$pr-workflows:pr-review ${target} — keep the existing cmux workspace name.`) {
-  return `codex --model gpt-6.2-sol -c model_reasoning_effort=medium '${prompt.replaceAll("'", "'\\''")}'`
+  return `codex --model gpt-6.1-sol -c model_reasoning_effort=medium '${prompt.replaceAll("'", "'\\''")}'`
 }
 
 export function reviewPrompt({ target, followUp = false }) {
