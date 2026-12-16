@@ -112,4 +112,18 @@ test('starts a first-review session and sends a follow-up to its existing termin
   await route()
   assert.deepEqual(commands.at(-1), ['cmux', 'paste', '--surface', 'surface:2', '--submit', '--', reviewPrompt({ target, followUp: true })])
   assert.equal(launches.length, 1)
+  const approval = { ...message, bot_id: 'B0CDWNDAVC1', text: `<${url}|app#42>: needs approval <@U1> to approve` }
+  messages = [parent, approval]
+  watched = true
+  await route()
+  assert.match(commands.at(-1).at(-1), /Explain the approval request/)
+})
+
+
+test('approval context explains risks before asking for a decision', () => {
+  const prompt = reviewPrompt({ target: 'https://example.slack.com/archives/C1/p1001', approvalContext: true })
+  assert.match(prompt, /Read the linked GitHub risk comment/)
+  assert.match(prompt, /remaining risks, mitigations/)
+  assert.match(prompt, /Approve or Raise questions/)
+  assert.match(prompt, /wait for my explicit choice/)
 })

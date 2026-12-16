@@ -6,6 +6,8 @@ A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. In c
 `pr-reviews`. When the requester follows up after your comment acknowledgment, the listener sends
 `pr-second-review` to the existing session. A live thread watcher owns its follow-ups, so the
 listener leaves those to the watcher. Other channel tags keep the **Review / Dismiss** dialog.
+Bazak Code Review approval tags in these channels open or reuse a session that explains the linked
+risk note and asks for **Approve** or **Raise questions**.
 Restart the listener after changing the channel list.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener

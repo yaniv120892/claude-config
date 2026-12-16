@@ -146,3 +146,21 @@ test('auto-review channels can receive review asks in a thread parent', (context
   inbox.add(parent, 'U1', true)
   assert.equal(inbox.pending()[0][1].thread_ts, parent.ts)
 })
+
+
+test('queues only the reviewer bot approval tags and returns approval context', async (context) => {
+  const inbox = openInbox(inboxPath(context))
+  const approval = { channel: 'C1', channel_type: 'channel', thread_ts: parent.ts,
+    ts: '170.000001', user: 'UREVIEW', bot_id: 'B0CDWNDAVC1',
+    text: '<https://github.com/acme/app/pull/42|app#42>: needs approval <https://github.com/acme/app/pull/42#issuecomment-1|Risks> <@U1> to approve' }
+  inbox.add({ ...approval, bot_id: 'OTHER', ts: '160.000001' }, 'U1', true)
+  inbox.add(approval, 'U1')
+  assert.deepEqual(inbox.pending(), [])
+  inbox.add(approval, 'U1', true)
+  assert.equal(inbox.pending().length, 1)
+  const result = await threadReview([parent, approval], approval)
+  assert.equal(result.approvalContext, true)
+  assert.equal(result.url, 'https://github.com/acme/app/pull/42')
+  assert.equal(await threadReview([parent, { ...approval, bot_id: 'OTHER' }], approval), undefined)
+  assert.equal(await threadReview([parent, { ...approval, text: approval.text.replace('needs approval', 'changes requested') }], approval), undefined)
+})

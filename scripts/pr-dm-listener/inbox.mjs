@@ -19,7 +19,9 @@ export function openInbox(path, initialTimestamp = timestamp()) {
   return {
     get scannedThrough() { return state.scannedThrough },
     add({ channel, channel_type, ts, thread_ts, user, text, subtype, bot_id }, ownUser, automatic = false) {
-      if (!channel || !ts || !user || user === ownUser || subtype || bot_id) {
+      const approvalRequest = automatic && approvalAsked({ text, bot_id }, ownUser)
+      const ignoredSender = !channel || !ts || !user || user === ownUser || subtype || (bot_id && !approvalRequest)
+      if (ignoredSender) {
         return
       }
       const url = text?.match(PR_URL)?.[0]
@@ -75,6 +77,13 @@ function reviewAsked(text, ownUser) {
   return addressed.some((part) => DIRECT_REVIEW.test(part) || REVIEW_REQUEST.test(part))
 }
 
+function approvalAsked(message, ownUser) {
+  return message.bot_id === 'B0CDWNDAVC1'
+    && /: needs (?:approval|teammate)\b/.test(message.text ?? '')
+    && message.text.includes(`<@${ownUser}> to approve`)
+    && PR_URL.test(message.text)
+}
+
 export async function automaticReviewThread({ slack, request, ownUser }) {
   const messages = []
   for await (const message of pages(slack, 'conversations.replies', 'messages', {
@@ -83,7 +92,8 @@ export async function automaticReviewThread({ slack, request, ownUser }) {
     messages.push(message)
   }
   const trigger = messages.find(({ ts, user }) => ts === request.ts && user === request.user)
-  const requestedReview = trigger && !trigger.bot_id && reviewAsked(trigger.text, ownUser)
+  const approvalContext = trigger && approvalAsked(trigger, ownUser)
+  const requestedReview = approvalContext || (trigger && !trigger.bot_id && reviewAsked(trigger.text, ownUser))
   if (!requestedReview) {
     return
   }
@@ -97,7 +107,7 @@ export async function automaticReviewThread({ slack, request, ownUser }) {
       && !message.bot_id && reviewAsked(message.text, ownUser))
   const url = trigger.text.match(PR_URL)?.[0] ?? urls.values().next().value
   if (url) {
-    return { urls: [...urls], url, followUp: followUp?.ts === request.ts, previouslyCommented: Boolean(lastAcknowledgment) }
+    return { urls: [...urls], url, followUp: followUp?.ts === request.ts, previouslyCommented: Boolean(lastAcknowledgment), ...(approvalContext ? { approvalContext: true } : {}) }
   }
 }
 
