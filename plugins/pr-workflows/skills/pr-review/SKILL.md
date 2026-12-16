@@ -126,13 +126,12 @@ built-in review harness may manage its own work.
 | Observability | Runtime behavior, failure handling, telemetry, or alerting changes | Include `references/observability.md` in the reuse agent's assignment. If only observability applies, dispatch that check alone. Inspect relevant hunks and surrounding flow. |
 | Instruction files | Changed `AGENTS.md`, `CLAUDE.md`, `.claude/{rules,agents,commands}/` or `skills/<name>/` files | Follow `references/instruction-files.md` on those paths. |
 | UI render | Changed `.tsx`, `.jsx`, `.vue`, `.svelte`, `.css` or `.scss` | Follow `references/ui-render.md` on the UI paths and render the affected screen where possible. |
-| Built-in review | High-risk changes or an explicit request (`--deep` or equivalent) | Use the harness command below. |
+| Built-in review | Every full review. On a delta, only for high-risk changes or an explicit request (`--deep` or equivalent) | Use the harness command below. |
 
 **High risk** includes security or authorization, money, migrations or
 data-loss risk, concurrency, breaking contracts, and broad shared runtime or
-rollout changes. If metadata leaves the risk unclear, let the code reviewer
-flag whether the built-in pass is needed. Apply the gate even if the author
-calls the change a fix. Preserve separate provenance for observability and
+rollout changes. Apply the delta gate even if the author calls the change a
+fix. Preserve separate provenance for observability and
 reuse findings even when one agent runs both.
 
 **Built-in on Claude Code:** run `code-review` with `medium <PR URL>` via
