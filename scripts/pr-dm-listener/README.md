@@ -8,6 +8,9 @@ A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. In c
 listener leaves those to the watcher. Other channel tags keep the **Review / Dismiss** dialog.
 Bazak Code Review approval tags in these channels open or reuse a session that explains the linked
 risk note and asks for **Approve** or **Raise questions**.
+Both `approval gate` mentions and the older `needs approval … to approve` messages are accepted.
+The session explains what changed, the decision needed, risks and mitigations, and its recommendation
+before waiting for your explicit choice. A closed review workspace is recreated for a new gate.
 Restart the listener after changing the channel list.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener

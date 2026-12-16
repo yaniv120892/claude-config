@@ -164,3 +164,31 @@ test('queues only the reviewer bot approval tags and returns approval context', 
   assert.equal(await threadReview([parent, { ...approval, bot_id: 'OTHER' }], approval), undefined)
   assert.equal(await threadReview([parent, { ...approval, text: approval.text.replace('needs approval', 'changes requested') }], approval), undefined)
 })
+
+test('queues approval gates addressed to the owner and resolves their approval context', async (context) => {
+  const inbox = openInbox(inboxPath(context))
+  const approval = { channel: 'C1', channel_type: 'channel', thread_ts: parent.ts,
+    ts: '170.000001', user: 'UREVIEW', bot_id: 'B0CDWNDAVC1',
+    text: '<https://github.com/acme/app/pull/42|app#42>: <@U1> agent behaviour · approval gate · <https://github.com/acme/app/pull/42#issuecomment-1|Comment>' }
+  const ignored = [
+    { ...approval, bot_id: 'OTHER' },
+    { ...approval, text: approval.text.replace('<@U1>', '<@U10>') },
+    { ...approval, text: approval.text.replace('approval gate', 'review complete') },
+    { ...approval, text: '<@U1> agent behaviour · approval gate' },
+    { ...approval, text: '' },
+  ]
+  for (const message of ignored) {
+    inbox.add(message, 'U1', true)
+    assert.equal(await threadReview([parent, message], message), undefined)
+  }
+  inbox.add(approval, 'U1')
+  assert.deepEqual(inbox.pending(), [])
+  inbox.add(approval, 'U1', true)
+  assert.equal(inbox.pending().length, 1)
+  const result = await automaticReviewThread({
+    ownUser: 'U1', request: inbox.pending()[0][1],
+    slack: async () => ({ messages: [parent, approval] }),
+  })
+  assert.equal(result.approvalContext, true)
+  assert.equal(result.url, 'https://github.com/acme/app/pull/42')
+})

@@ -78,10 +78,12 @@ function reviewAsked(text, ownUser) {
 }
 
 function approvalAsked(message, ownUser) {
+  const text = message.text ?? ''
+  const approvalGate = text.includes(`<@${ownUser}>`) && /\bapproval gate\b/i.test(text)
+  const legacyApproval = /: needs (?:approval|teammate)\b/.test(text) && text.includes(`<@${ownUser}> to approve`)
   return message.bot_id === 'B0CDWNDAVC1'
-    && /: needs (?:approval|teammate)\b/.test(message.text ?? '')
-    && message.text.includes(`<@${ownUser}> to approve`)
-    && PR_URL.test(message.text)
+    && (approvalGate || legacyApproval)
+    && PR_URL.test(text)
 }
 
 export async function automaticReviewThread({ slack, request, ownUser }) {
