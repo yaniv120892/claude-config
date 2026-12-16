@@ -29,7 +29,7 @@ test('launches the skill with the pinned model, medium effort, and the developer
   const target = "https://example.slack.com/archives/D1/p123'quoted"
   const output = execFileSync('sh', ['-c', `codex() { printf '%s\n' "$@"; }; ${reviewCommand(target)}`], { encoding: 'utf8' })
   assert.deepEqual(output.trimEnd().split('\n'), [
-    '--model', 'gpt-6.2-sol', '-c', 'model_reasoning_effort=medium',
+    '--model', 'gpt-6.1-sol', '-c', 'model_reasoning_effort=medium',
     `$pr-workflows:pr-review ${target} — keep the existing cmux workspace name.`,
   ])
 })
