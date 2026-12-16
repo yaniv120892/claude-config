@@ -8,11 +8,10 @@ names are the baseline every new flow is measured against.
 
 ## Searching the head, not the checkout
 
-The local clone's working tree is usually another branch. Search the PR head
-without touching it:
+Use the PR head already pinned by the caller. If the commit is missing in the
+local clone, fetch the PR ref once. Search the pinned commit:
 
 ```bash
-git -C <clone> fetch -q origin pull/<n>/head
 git -C <clone> grep -n -E '<pattern>' <head-sha> -- '<pathspec>'
 ```
 

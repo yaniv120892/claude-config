@@ -1,19 +1,15 @@
 ---
 name: pr-review
-argument-hint: <PR numbers or URLs, or a Slack thread link> (one or more, required)
+argument-hint: <PR numbers or URLs, or a Slack thread link> [--deep]
 allowed-tools: Bash(gh:*), Bash(git:*), Bash(cmux:*), Bash(python3:*), Bash(printf:*), Bash(pgrep:*), Bash(~/.claude/bin/slack-post.sh:*), Read, Grep, Glob, Agent, Skill, ToolSearch, mcp__notion__notion-search, mcp__notion__notion-fetch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
 description: Use when reviewing one or more pull requests named by number or URL — or by a Slack thread link that lists them — or when asked whether a PR is safe to merge. Requires explicit PR targets — it never reviews the current branch. For re-checking comments an author says they already fixed, use pr-second-review instead.
 ---
 
 # Pull Request Review
 
-Reviews a batch of pull requests. Four subagents per PR, all in parallel, and a
-fifth when the PR touches agent-facing markdown, and one more when it touches
-rendered UI. Every PR gets a code review, a
-second pass from the harness's built-in review (`/code-review` on Claude Code,
-`codex review` on Codex), a documentation-drift check,
-an observability check, and a reuse-and-alignment check. Findings merge into one
-report, you approve once, everything posts.
+Reviews one or more explicit PRs. Every PR gets a code review, including
+documentation drift. Dispatch other checks by scope and risk. Merge findings
+into one report and ask once before posting or approving.
 
 ## Step 1 — Require explicit targets
 
@@ -34,8 +30,15 @@ is a re-check, not a first review — check this before reacting. Invoke
 `pr-second-review` with the Slack link instead, and stop here.
 
 **Draft gate** — a draft PR is not ready for review. Once every target is
-resolved, read `isDraft` for all of them in one pass (`gh pr view <n> --repo
-<slug> --json isDraft`). If any is a draft, start nothing: no reaction, no
+resolved, collect the metadata once per PR for the draft gate, naming, summary
+and review. Reuse values passed by `pr-second-review`.
+
+```bash
+gh pr view <n> --repo <slug> \
+  --json number,url,isDraft,title,body,author,headRefName,headRefOid,baseRefName,baseRefOid,files
+```
+
+If any is a draft, start nothing: no reaction, no
 session rename, no browser tab, no agents. From a Slack target, reply in the
 thread (`slack_send_message` with `channel_id` and `thread_ts` = `ts`) naming
 the drafts, e.g. `still draft: <repo>#<n>, <repo>#<m> — tell me when ready`; from
@@ -89,8 +92,7 @@ the workspace cannot be identified. Carry the review name into the Step 4 ping.
 **Open every target in the cmux browser** so the reader can follow along. Inside
 cmux only, open exactly one tab per distinct PR (dedupe by `owner/repo#n`, so a
 link repeated in the Slack message or its thread opens once), in the current
-workspace, and skip silently outside cmux. This is the only place the review
-opens tabs, so do not open them anywhere else. `new-surface` has no position
+workspace, and skip silently outside cmux. Use this procedure once in either review round. `new-surface` has no position
 flag and appends at the far end, so move each tab next to this session's
 terminal with `reorder-surface`; open the targets one after another, last
 first, so they end up in the message's order:
@@ -101,195 +103,55 @@ tab=$(cmux new-surface --type browser --url <PR url> --pane "$pane" --json | jq 
 cmux reorder-surface --surface "$tab" --after "$CMUX_SURFACE_ID"
 ```
 
-**Give the reader the context first** — before any agent is dispatched, as your
-first output of the review. One line per PR, from `gh pr view <n> --repo <slug>
---json title,body,author,headRefName` (and the ticket title when the branch or
-title carries a key): `**<repo>#<n>** (<author>) — <what changes and why, in one
-sentence>`. Short and plain; no findings, no verdicts, no tables. The reader
-starts thinking about the PRs from this, while the agents run.
+**Give the reader the context first.** Before dispatch, use the saved metadata
+and the linked ticket title if there is one. One line per PR:
+`**<repo>#<n>** (<author>) — <what changes and why>`.
 
-## Step 2 — Dispatch one subagent per PR, in parallel
+## Step 2 — Select the scope and dispatch
 
-Send all `Agent` calls in a **single message** so they run concurrently.
+Read [review scope](references/review-scope.md) for how to pin Git inputs,
+reuse an earlier review, scope a follow-up to the new changes, and refresh
+CI. Retain the completed report, head, and effective base per PR in the
+session for its next round.
 
-Substitute real absolute paths into the prompt — a subagent cannot expand
-`${CLAUDE_PLUGIN_ROOT}`, and the reference files spell commands with
-`<PLUGIN_ROOT>` inline.
+Send applicable agents for all PRs in one parallel batch. Pass the PR,
+pinned review scope and head, scoped paths and patch access, and the repo
+clone when available. Use Sonnet on Claude Code. Pass absolute reference
+paths and the real plugin root. Agents return finding rows and any blocked
+checks. The caller posts after approval. Agents do not delegate, except the
+built-in review harness may manage its own work.
 
-```
-Agent({
-  description: "Review PR <n>",
-  model: "sonnet",
-  subagent_type: "general-purpose",
-  prompt: "Review pull request <owner/repo>#<n>.
+| Check | When | Instructions and input |
+|---|---|---|
+| Code review | Every full or delta review | Read `references/rubric.md`, `references/docs-alignment.md` and the matching backend/front-end checklists plus `code-smells.md` under `skills/reviewing-pr-code/references/`. Read the scoped patch and relevant callers/tests. |
+| Reuse & alignment | New or changed production code, configuration, or a shared pattern | Follow `references/reuse-alignment.md` on the relevant production paths. Search sibling flows at the reviewed head. |
+| Observability | Runtime behavior, failure handling, telemetry, or alerting changes | Include `references/observability.md` in the reuse agent's assignment. If only observability applies, dispatch that check alone. Inspect relevant hunks and surrounding flow. |
+| Instruction files | Changed `AGENTS.md`, `CLAUDE.md`, `.claude/{rules,agents,commands}/` or `skills/<name>/` files | Follow `references/instruction-files.md` on those paths. |
+| UI render | Changed `.tsx`, `.jsx`, `.vue`, `.svelte`, `.css` or `.scss` | Follow `references/ui-render.md` on the UI paths and render the affected screen where possible. |
+| Built-in review | High-risk changes or an explicit request (`--deep` or equivalent) | Use the harness command below. |
 
-    Head SHA: <sha>  — already resolved, do not re-fetch it.
-    Changed files: <paths>
+**High risk** includes security or authorization, money, migrations or
+data-loss risk, concurrency, breaking contracts, and broad shared runtime or
+rollout changes. If metadata leaves the risk unclear, let the code reviewer
+flag whether the built-in pass is needed. Apply the gate even if the author
+calls the change a fix. Preserve separate provenance for observability and
+reuse findings even when one agent runs both.
 
-    Read these first, in order:
-      <PLUGIN_ROOT>/skills/pr-review/references/rubric.md
-      <PLUGIN_ROOT>/skills/pr-review/references/docs-alignment.md
-    Then read whichever of these match the stack in the diff, and skip the rest:
-      <PLUGIN_ROOT>/skills/reviewing-pr-code/references/express-backend-review.md
-      <PLUGIN_ROOT>/skills/reviewing-pr-code/references/nextjs-frontend-review.md
-      <PLUGIN_ROOT>/skills/reviewing-pr-code/references/code-smells.md
+**Built-in on Claude Code:** run `code-review` with `medium <PR URL>` via
+`Skill`, from the local clone when available. Give a fresh Sonnet agent this
+assignment. Use neither `--comment` nor `--fix`. If instructed to use
+`ReportFindings`, also return those findings as text.
 
-    Wherever those files write <PLUGIN_ROOT>, it means <the real absolute path>.
+**Built-in on Codex:** run `codex review --base <scope-start-sha>` in a
+detached temporary worktree at the pinned head, then remove the worktree.
+For a full review, use the effective base of this PR so stacked PRs stay
+separate. Use a temporary clone if needed. Return severity, head file:line,
+defect, and failure scenario. Claude's URL-based pass covers the full PR.
+If it finds an actionable issue outside a delta, include it and state that
+the independent pass covered the full PR.
 
-    Follow rubric.md exactly. Do not delegate further. Do not post anything —
-    the caller posts after the user approves.
-
-    Fetch the diff ONCE and work from it. rubric.md governs how deep to read —
-    a HIGH earns whatever reading makes it certain, a routine check earns the
-    cheapest look that settles it. If you are running long, return what you have
-    rather than continuing.
-
-    Return the sections rubric.md's output contract specifies and nothing else."
-})
-```
-
-In the same message, dispatch a second agent per PR for observability, so it
-reads the diff with fresh eyes instead of as the tail of a long code review:
-
-```
-Agent({
-  description: "Observability PR <n>",
-  model: "sonnet",
-  subagent_type: "general-purpose",
-  prompt: "Check observability for pull request <owner/repo>#<n>.
-
-    Head SHA: <sha>  — already resolved, do not re-fetch it.
-    Changed files: <paths>
-    Local clone: <absolute path of the repo's local clone, if present>
-
-    Read <PLUGIN_ROOT>/skills/pr-review/references/observability.md and follow
-    it exactly. Fetch the diff ONCE. Do not delegate further. Do not post
-    anything. Return only the section its Output specifies."
-})
-```
-
-And a reuse-and-alignment agent per PR. It searches the rest of the codebase
-for what the diff duplicates and for the sibling flows it should match — work
-the rubric agent, reading the diff outward, does not do:
-
-```
-Agent({
-  description: "Reuse & alignment PR <n>",
-  model: "sonnet",
-  subagent_type: "general-purpose",
-  prompt: "Check reuse and alignment for pull request <owner/repo>#<n>.
-
-    Head SHA: <sha>  — already resolved, do not re-fetch it.
-    Changed files: <paths>
-    Local clone: <absolute path of the repo's local clone, if present>
-
-    Read <PLUGIN_ROOT>/skills/pr-review/references/reuse-alignment.md and
-    follow it exactly. Fetch the diff ONCE. Do not delegate further. Do not
-    post anything. Return only the section its Output specifies."
-})
-```
-
-Also in the same message, dispatch the harness's built-in review per PR. It is a
-second, independent correctness pass with its own recipe, so it catches what the
-rubric's checklist steers away from. Pick by the harness you are running in:
-
-**On Claude Code**, the built-in `/code-review` skill:
-
-```
-Agent({
-  description: "Built-in code review PR <n>",
-  model: "sonnet",
-  subagent_type: "general-purpose",
-  prompt: "Run Claude Code's built-in code-review skill on pull request
-    <PR URL>: call the Skill tool with skill \"code-review\" and args
-    \"medium <PR URL>\". Local clone: <absolute path, if present> — run from it.
-
-    Never pass --comment or --fix: the caller posts after the user approves.
-    If the skill tells you to report through the ReportFindings tool, do that,
-    and also return the same findings as text.
-
-    Return one row per finding — severity, file:line at head <sha>, the defect
-    in one sentence, the concrete failure scenario — and nothing else."
-})
-```
-
-The level is spelled out because the skill otherwise reuses whatever level was
-typed last.
-
-**On Codex**, where `/code-review` does not exist, Codex's own `codex review`
-fills the same slot. It reviews a local checkout, so give it a detached worktree
-at the PR head and leave the user's clone as it was:
-
-```bash
-cd <local clone> && git fetch origin <baseRefName> "pull/<n>/head"
-wt=$(mktemp -d)/pr-<n> && git worktree add --detach "$wt" <sha>
-(cd "$wt" && codex review --base origin/<baseRefName>) > "$wt.review.md" 2>&1
-git worktree remove --force "$wt"
-```
-
-`--base` is the PR's own `baseRefName`: a stacked PR reviewed against `main`
-re-reviews the PR below it. Turn each finding in the output into the same row
-the Claude Code pass returns — severity, file:line at head <sha>, the defect, the
-failure scenario. With no local clone, clone the repo into a temp directory first.
-
-When a changed path is a `CLAUDE.md` or `AGENTS.md` at any depth, or sits under
-`.claude/rules/`, `.claude/agents/`, `.claude/commands/`, or a `skills/<name>/`
-directory, dispatch an instruction-file agent for that PR in the same message.
-Skip it for any other PR.
-
-```
-Agent({
-  description: "Instruction files PR <n>",
-  model: "sonnet",
-  subagent_type: "general-purpose",
-  prompt: "Check the instruction files in pull request <owner/repo>#<n>.
-
-    Head SHA: <sha>  — already resolved, do not re-fetch it.
-    Changed files: <paths>
-    Local clone: <absolute path of the repo's local clone, if present>
-
-    Read <PLUGIN_ROOT>/skills/pr-review/references/instruction-files.md and
-    follow it exactly. Fetch the diff ONCE. Do not delegate further. Do not post
-    anything. Return only the section its Output specifies."
-})
-```
-
-When a changed path ends in `.tsx`, `.jsx`, `.vue`, `.svelte`, `.css`, or
-`.scss`, dispatch a UI-render agent for that PR in the same message. jsdom tests
-have no layout engine, so a clipped or overflowing screen passes every test and
-review that only reads the diff.
-
-```
-Agent({
-  description: "UI render PR <n>",
-  model: "sonnet",
-  subagent_type: "general-purpose",
-  prompt: "Check the rendered UI of pull request <owner/repo>#<n>.
-
-    Head SHA: <sha>  — already resolved, do not re-fetch it.
-    Changed files: <paths>
-    Local clone: <absolute path of the repo's local clone, if present>
-
-    Read <PLUGIN_ROOT>/skills/pr-review/references/ui-render.md and follow it
-    exactly. Fetch the diff ONCE. Do not delegate further. Do not post
-    anything. Return only the section its Output specifies."
-})
-```
-
-Resolve the head SHA and changed-file list yourself before dispatching and fill
-them into the prompt's two slots — it saves each agent a call and makes a stall
-easier to retry:
-
-```bash
-gh pr view <n> --repo <slug> --json headRefOid,files \
-  --jq '.headRefOid, (.files[].path)'
-```
-
-Do not review inline yourself. The orchestrator never loads the rubric; that is
-the point of keeping it in `references/`.
-
-**If an agent stalls or fails**, re-dispatch only that agent with the same prompt.
-The others' results still stand — never re-run the whole batch.
+The parent merges results and checks CI. If an agent stalls or fails, retry
+only that agent.
 
 ## Step 3 — Merge into one report
 
@@ -329,7 +191,10 @@ reads and writes; Mastra and tenant agent code, prompts, tools). A PR that
 touches none writes `None` plus the basis (`None. Platform UI files only.`,
 `None. No migration files.`); a field is never left out.
 
-The table lists exactly the comments Step 5 will post, one row each:
+For a second round, insert the prior-comment table before the findings.
+State the scope (reused, delta, or full) in the verdict. A prior comment that remains unfixed or unverified makes the verdict `NOT YET`.
+
+The table lists the new comments Step 5 will post, one row each:
 
 - **Level** — `HIGH`, `MED`, `LOW`, `NIT`, sorted in that order.
 - **Type** — one of `Bug`, `Test gap` (any comment asking for a committed spec),
@@ -357,6 +222,10 @@ when you could not verify, rather than smoothing it over.
 
 ## Step 4 — One approval for the batch
 
+Use stage `review ready` for a first review. For a second review use stage `second review waiting` and counts
+`<k> unfixed, <m> new`. Send one ping and use the original Slack thread if
+provided.
+
 Before asking, send the review-ready popup and ping (below), then end with:
 `Post <N> comments across <M> PRs? (y/n)`
 
@@ -372,7 +241,7 @@ For several PRs, name the first and count the rest in the title (`<repo>#<n> +<M
 
 ```bash
 python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
-  --ticket "<session name>" --stage "review ready" \
+  --ticket "<session name>" --stage "<stage for this round>" \
   --question "<PR-url|dal#405> · <PR-url|mastra#123> — <N> findings" \
   --option "Approve" --option "Comment" --option "Approve + comment"
 ```
@@ -405,8 +274,11 @@ python3 <PLUGIN_ROOT>/skills/post-pr-inline-comments/post_inline_comment.py \
 ```
 
 Docs-alignment findings post as a general note on the PR (`gh pr comment`).
+Use the same route for a verified finding with no valid inline anchor in
+GitHub's PR diff, such as a regression from reverting a prior change to the
+base version. Keep related general findings in a single note.
 
-Pass each PR's head SHA — the one you resolved in step 2 — as `--head-sha`. A
+Pass each PR's pinned head SHA as `--head-sha`. A
 batch posts many comments per PR, and without it every single one pays for its
 own `gh pr view`.
 
@@ -431,8 +303,8 @@ Use the agent's comment text for the sentences as-is; rewording loses the
 file:line anchoring the comment contract in `references/rubric.md` exists to
 produce.
 
-From a Slack target, after all comments are posted, send exactly one thread
-reply with the full body `commented`. Use `slack_send_message` with
+From a Slack target, after all selected comments post successfully, send one
+thread reply with the full body `commented` if at least one comment was posted. Use `slack_send_message` with
 `channel_id` and `thread_ts` set to the original thread. If the same decision
 also approves, let Step 6 settle approval before sending the single reply.
 Keep findings and requests for changes in the GitHub review. The exact reply
@@ -480,3 +352,8 @@ for the requested batch, react `claude-dancing` on the parent message and send
 one thread reply. Use exactly `approved` for approval alone or
 `commented + approved` if this round also posted comments. If approval fails
 after comments were posted, send only `commented` and start the watcher.
+
+**Close a second-review workspace** after every approval is confirmed and the
+Slack acknowledgment succeeds when required. Report the outcome first. Run `cmux workspace close "$review_workspace"` as the last action, using the
+workspace confirmed during naming. Keep it open while an approval or
+acknowledgment is pending or failed.
