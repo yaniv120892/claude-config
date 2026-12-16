@@ -1,6 +1,6 @@
 ---
 name: pr-second-review
-description: Use when a developer says they fixed PR review comments, or replies after your `commented` in a Slack review thread. Verify every inline thread you opened, including threads the author resolved. Review the changes since the last completed review when you can establish that baseline, then take the user's posting or approval decision.
+description: Use when a developer says they fixed PR review comments, or replies after your Slack comment acknowledgment. Verify every inline thread you opened, including threads the author resolved. Review the changes since the last completed review when you can establish that baseline, then take the user's posting or approval decision.
 ---
 
 # Second Review
@@ -9,15 +9,15 @@ description: Use when a developer says they fixed PR review comments, or replies
 
 Accept PR URLs, a PR number with `--repo`, or a Slack review thread. Parse the
 Slack link using [pr-review Step 1](../pr-review/SKILL.md#step-1--require-explicit-targets).
-For Slack, find your last exact `commented` or `commented + approved` reply.
-If no reply follows it, stop. Collect distinct PRs from the parent message.
+For Slack, find your last [comment acknowledgment](../pr-review/SKILL.md#slack-acknowledgment).
+If no reply from the requester follows it, stop. Collect distinct PRs from the parent message.
 Keep the original thread for acknowledgment and react `claude-eyes` on the
 latest follow-up after the draft gate.
 
 Fetch the PR metadata and run the draft gate from pr-review Step 1 before
 dispatch. Retain that metadata for the review. Name the session and workspace
 using pr-review's naming procedure with `r<N>-` after the author, for example
-`Dana-r2-1526-dal412-contact-images`. For Slack, count prior exact
+`Dana-r2-1526-dal412-contact-images`. For Slack, count prior comment
 acknowledgments across all pages and add one. For direct requests start at r2
 and increment for each new round on the same targets. Reuse the marker when
 resuming the same round.
