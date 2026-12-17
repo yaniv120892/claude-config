@@ -36,7 +36,7 @@ Follow [pr-review](../pr-review/SKILL.md) starting at its context line. Pass the
 PR metadata, review name, verified comments table, prior completed review
 head/effective base if known, and original Slack thread if supplied. Treat
 this as an internal follow-up, so it does not route back to pr-second-review
-or repeat naming and reactions. Open the PR tabs using the shared procedure.
+or repeat naming and reactions. Reuse the review browser using the shared layout procedure.
 
 Use the scope table in [review-scope.md](../pr-review/references/review-scope.md).
 The previous round's findings and the verified-comment table let the new round
