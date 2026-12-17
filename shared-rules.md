@@ -17,6 +17,15 @@ and its `lib/github.py` owns the API plumbing.
 Working with a Senior Developer. Focus on SOLID, performance, security, type safety,
 architecture. Skip basic syntax explanations. Be direct and concise.
 
+**Design for the Likely Next Change, Build Only This One** — a design that fits only today's case
+turns the next request into a rewrite, but code written for an imagined case is dead weight
+> Pattern: Before a spec or implementation, name the next two or three changes the work will
+> plausibly see, and show in the spec how the design takes each one: one accessor every caller
+> reads, a generic name and shape over one tied to today's customer, an additive change that
+> leaves existing tenants and callers untouched. Build only what this change needs.
+> Avoid: Hardcoding one customer's case into a shape that has to be torn up for the second; config
+> options, abstractions or code paths for a case nobody asked for.
+
 ## Memory Management Protocol
 
 After fixing a code or style issue, judge whether it reflects a **recurring** preference rather
