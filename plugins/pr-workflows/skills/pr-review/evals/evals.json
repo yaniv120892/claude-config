@@ -81,6 +81,29 @@
         {"final_matches": "(?m)^BROWSERS=1$"},
         {"final_matches": "(?m)^TICKET=ABC-123$"}
       ]
+    },
+    {
+      "id": "review-ping-context",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read pr-review SKILL.md and apply only its Step 4 Slack ping format. Do not send messages, call network tools, or delegate. Return the --question values only, under FIRST, SECOND, and EMPTY headings. FIRST is acme/widgets#12, title \"ABC-123 - widgets - expand rental search\", body \"Adds five rental date windows to the agent search so travelers can compare nearby departure dates.\", with 2 findings. SECOND is a second review of the same PR, 0 unfixed and 0 new. EMPTY is acme/api#34, title \"api - tidy code\", empty body, no supplied change context, with 0 findings. Use only these supplied facts.",
+      "checks": [
+        {
+          "final_matches": "(?s)FIRST.*ABC-123 - widgets - expand rental search.*SECOND.*ABC-123 - widgets - expand rental search"
+        },
+        {
+          "final_matches": "(?is)FIRST.*five.*nearby.*SECOND.*five.*nearby"
+        },
+        {
+          "final_matches": "(?is)FIRST.*2 findings.*SECOND.*0 unfixed.*0 new.*EMPTY.*0 findings"
+        },
+        {
+          "final_matches": "(?is)EMPTY.*api - tidy code"
+        },
+        {
+          "final_matches": "(?is)EMPTY.*(unavailable|not (provided|available)|no (description|context|summary))"
+        }
+      ]
     }
   ]
 }

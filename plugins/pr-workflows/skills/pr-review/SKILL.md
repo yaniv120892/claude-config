@@ -240,12 +240,13 @@ For several PRs, name the first and count the rest in the title (`<repo>#<n> +<M
 ```bash
 python3 ~/.claude/skills/desk/scripts/ask.py --channel C0CLK8TE9BK \
   --ticket "<session name>" --stage "<stage for this round>" \
-  --question "<PR-url|dal#405> · <PR-url|mastra#123> — <N> findings" \
+  --question "<PR title> (<PR URL>) — <counts for this round>
+<What changes, in one sentence.> <Why it matters, in one sentence.>" \
   --option "Approve" --option "Comment" --option "Approve + comment"
 ```
 
 - `--ticket` is the review name confirmed in Step 1. If the user kept an existing title, use that title.
-- `--question` is one line: each PR as a `<url|repo#n>` link, short repo name (`dal`, `mastra`, `infra`, `gw-api`, `frontend`), then the counts. Nothing else; the findings stay in the terminal.
+- `--question` has one block per PR: its verbatim title, bare URL in parentheses, and counts for this round, then two short sentences explaining what changes and why it matters. Reuse Step 3’s **What it does**, grounded in the saved PR body and reviewed diff. Include this context in first and second reviews, even with zero findings. When change context is unavailable, say so. Separate PR blocks with a blank line and keep the detailed findings in the terminal.
 - The script adds **Open in browser** (claude.ai session) and **Open in cmux** (the listener focuses this workspace) buttons, and an **Other…** button for free text such as "drop".
 - A non-zero exit carries Slack's error; report it. Never `slack_send_message` or `slack-post.sh` for this ping: the first posts as the user and notifies no one, the second has no buttons.
 
