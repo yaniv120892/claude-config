@@ -112,11 +112,13 @@ at waits for hours, and a guessed answer ships the wrong thing
 > obvious. An implementation choice takes your recommendation and goes on a "decisions taken"
 > list shown at the next gate. A fact is looked up. Who reviews is settled: the review bot
 > (`ask-pr-review-slack auto-review`) unless he names a person.
-> An action only he can do (sign in, approve an OAuth consent, publish, a click auto mode
-> blocked) is asked the same way, even when he is at the terminal, with the page in `--open` so a
-> button opens it on his phone or in Chrome on his Mac.
+> An action only he can do is asked the same way, even when he is at the terminal: a sign-in or
+> consent page goes in `--open` (a button opens it on his phone or in Chrome on his Mac), a command
+> he must run in `--run` (a button types it into a terminal beside the session, unrun), and an
+> operation he must approve says what you will do once he does.
 > Avoid: Leaving the question only in chat; acting on your own recommendation for a decision
-> that is his; asking him for a fact; a sign-in request with no Slack ask and no open button.
+> that is his; asking him for a fact; asking him to sign in, run a command or approve something
+> with no Slack ask.
 
 **Linear Comments Agents Post on Their Own** — the ticket is the record, not the conversation
 > Pattern: Without asking, post only the approved spec, a change to the spec made after approval,
