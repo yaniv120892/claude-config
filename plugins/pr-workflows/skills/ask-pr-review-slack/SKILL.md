@@ -35,7 +35,7 @@ For each PR, one call gets everything the gate and the message need:
 
 ```bash
 gh pr view <number> --repo <owner>/<repo> \
-  --json number,title,body,url,headRefName,headRefOid,baseRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup
+  --json number,title,body,url,headRefName,headRefOid,baseRefName,reviewDecision,reviews,mergeable,mergeStateStatus,statusCheckRollup
 ```
 
 Unanswered review threads need GraphQL — `gh pr view` cannot report them. A thread is
@@ -63,7 +63,7 @@ query($owner:String!,$repo:String!,$n:Int!){
 - `mergeable` is `MERGEABLE` (`CONFLICTING` means it needs a rebase first)
 - zero unanswered review threads — every thread has a reply from the PR author; it does not
   have to be resolved, the reviewer resolves their own threads when they re-review
-- `reviewDecision` is not `APPROVED` (already approved — confirm they still want it sent)
+- `reviewDecision` is not `APPROVED` (for a human request, confirm they still want it sent; auto-review follows §7’s human-approval stop)
 - the `pr-polish` self-check names the current head, either as a PR comment (`Self-check for
   `<sha>``) or as a `## Self-check — `<sha>`` section in the body, which older pr-polish runs
   wrote. This exits 0 when it does:
@@ -297,6 +297,13 @@ merge the same PR twice.
 `/pr-workflows:ask-pr-review-slack auto-review <PR URLs>` hands the PRs to the review bot instead of
 a person. Run §1's gate exactly as for a person; skip §2, §4, §5's `--add-reviewer` and §6, since a
 bot has no DM thread, GitHub login or approval to land on.
+
+**Human approval stops bot requests.** Before the gate, duplicate search, or
+follow-up, apply [steward's approval policy](../steward/SKILL.md#approved).
+A valid current-head human approval means skip this PR: no bot request,
+re-review, check refresh, confirmation question, or bot listener. Report it
+as human-approved; process other PRs normally. Resolve outstanding review
+concerns through the thread gate before merging, not another bot round.
 
 The channel ID and the bot's Slack user ID live in the local file's `## Auto-review` section:
 

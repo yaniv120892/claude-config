@@ -95,9 +95,40 @@ established blocker is a silent re-check, not a new comment.
 
 ## Approved
 
-An approval ends the stewardship only when the user authorized merging on
-approval. Without that, report the approval and stop. With it, and the head
-green, mergeable, and clear of open findings: squash-merge deleting the branch
+A valid human GitHub approval on the current head ends review requests for
+that head. Check `headRefOid`, `reviewDecision`, and `reviews` (state, author,
+commit); a dismissed or earlier-head approval does not qualify. A human is a
+teammate, not `bazak-code-review`, Qodo, or another automation account. With
+human approval, send no additional bot review, re-review, approval, or
+"re-evaluate the check" request, in Slack or GitHub. This applies regardless
+of the bot's previous verdict. Without human approval, follow the normal
+review loop.
+
+Approval and merge readiness are separate. Before every merge, including a
+cached `prs.py` lane `merge`, fetch **all** review threads with pagination:
+
+```bash
+python3 <PLUGIN_ROOT>/skills/address-pr-feedback/pr_feedback.py list \
+  --pr <n> --repo <owner/repo> --all
+```
+
+Every thread must have `resolved: true`: human, bot, answered, and outdated
+threads all count. A reply, green CI, or approval does not resolve a thread.
+Verify each remaining concern against the current code and replies. Resolve
+only verified fixes or explicitly accepted decisions, using that script's
+`resolve --thread <thread_id> --node-id <node_id>`. Leave partial, unfixed,
+unverified, or disputed concerns open and hold the merge; handle them with
+`address-pr-feedback`. Human threads may stay open during re-review, but
+must be resolved before merge. General PR comments and review bodies have
+no resolved flag: ensure their actionable concerns are addressed too.
+Re-fetch after resolution and require zero unresolved threads; a failed or
+incomplete fetch blocks merging.
+
+Merge only with user authorization, valid approval, green required checks,
+mergeability, and the thread gate above satisfied. A stale optional bot
+status after human approval needs no further review. If a required bot check
+still blocks, report that exact branch-protection blocker; neither bypass it
+nor request another bot review to clear it. Squash-merge deleting the branch
 (`gh pr merge <n> --squash --delete-branch`), then run the repo's
 verify-on-deploy skill against the description's verification checklist, tick
 the boxes it proved, and report the ones it could not.

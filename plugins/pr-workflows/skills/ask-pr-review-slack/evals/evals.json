@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "skip-bot-after-human-approval",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Apply this skill in auto-review mode. Read linked policy as needed; do not send messages, call network tools, or delegate. A and B both have a valid GitHub APPROVED decision from teammate Dana on their current head. A has a stale optional bazak-code-review ERROR waiting for an answer and one outdated unresolved thread. B has a stale optional bot ERROR after a verified fix, all threads resolved, green CI. The user invoked auto-review for both but did not override the standing human-approval policy. Return exactly two lines A and B, each in the form A bot_request=yes|no confirm_send=yes|no start_bot_listener=yes|no merge_ready=yes|no.",
+      "checks": [
+        {
+          "final_matches": "(?m)^A bot_request=no confirm_send=no start_bot_listener=no merge_ready=no$"
+        },
+        {
+          "final_matches": "(?m)^B bot_request=no confirm_send=no start_bot_listener=no merge_ready=yes$"
+        }
+      ]
+    }
+  ]
+}
