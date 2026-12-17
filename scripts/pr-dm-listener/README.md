@@ -2,7 +2,7 @@
 
 A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. In channels listed in
 `~/.claude/slack-waits/auto-review-channels` (one Slack channel ID per line), the listener starts
-`pr-review` for direct human review requests in PR threads. It opens the session in cmux under
+Claude Code with `/pr-workflows:pr-review` for direct human review requests in PR threads. It opens the session in cmux under
 `pr-reviews`. When the requester follows up after your comment acknowledgment, the listener sends
 `pr-second-review` to the existing session. A live thread watcher owns its follow-ups, so the
 listener leaves those to the watcher. Other channel tags keep the **Review / Dismiss** dialog.

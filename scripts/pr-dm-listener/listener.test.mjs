@@ -25,12 +25,11 @@ test('ignores unregistered threads and top-level messages', () => {
   assert.equal(existsSync(`${dir}/D1-100.1.reply`), false)
 })
 
-test('launches the skill with the pinned model, medium effort, and the developer-first name', () => {
+test('launches Claude with the review skill and preserves shell quoting', () => {
   const target = "https://example.slack.com/archives/D1/p123'quoted"
-  const output = execFileSync('sh', ['-c', `codex() { printf '%s\n' "$@"; }; ${reviewCommand(target)}`], { encoding: 'utf8' })
+  const output = execFileSync('sh', ['-c', `claude() { printf '%s\n' "$@"; }; ${reviewCommand(target)}`], { encoding: 'utf8' })
   assert.deepEqual(output.trimEnd().split('\n'), [
-    '--model', 'gpt-6.1-sol', '-c', 'model_reasoning_effort=medium',
-    `$pr-workflows:pr-review ${target} — keep the existing cmux workspace name.`,
+    `/pr-workflows:pr-review ${target} — keep the existing cmux workspace name.`,
   ])
 })
 
@@ -44,7 +43,7 @@ test('reuses a unique workspace and prefers the exact thread to a PR-title match
   assert.equal(findReviewWorkspace({ workspaces: [matchedPr], target, urls }), matchedPr)
   assert.equal(findReviewWorkspace({ workspaces: [matchedPr, matchedPr], target, urls }), null)
   assert.equal(findReviewWorkspace({ workspaces: [], target, urls }), undefined)
-  assert.match(reviewPrompt({ target, followUp: true }), /^\$pr-workflows:pr-second-review /)
+  assert.match(reviewPrompt({ target, followUp: true }), /^\/pr-workflows:pr-second-review /)
 })
 
 test('leaves a registered follow-up to the live watcher and retries stale registrations', () => {
