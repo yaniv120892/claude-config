@@ -26,11 +26,13 @@ branch. `git fetch origin <head> <base>` in it and make sure it sits at `headRef
 
 ## Step 2 — Run Codex on all PRs in parallel
 
+First follow [Codex launch](../../references/codex-launch.md) for sandboxed macOS hosts.
+
 Pin the model so every run is the same reviewer: read `model` and `model_reasoning_effort` from
 `~/.codex/config.toml`, unless the user named one. One background Bash call per PR, all in one message:
 
 ```bash
-cd <worktree> && codex review --base origin/<baseRefName> \
+cd <worktree> && codex --sandbox workspace-write review --base origin/<baseRefName> \
   -c model="<model>" -c review_model="<model>" -c model_reasoning_effort="<effort>" \
   > <scratchpad>/codex-<repo>-<n>.md 2>&1
 ```
