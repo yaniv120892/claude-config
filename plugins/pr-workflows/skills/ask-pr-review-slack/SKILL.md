@@ -12,8 +12,9 @@ DM a teammate a short, uniform review request for one PR, a stack, or several in
 PRs in a single message, after verifying the PRs are actually ready to be looked at.
 
 Channel posting is a different job — use `pr-workflows:post-mr-to-slack` for that. This
-skill only sends direct messages, so it never tags the recipient: a DM already reaches
-them. The one exception is `auto-review` mode (§7), which posts to the review bot's channel.
+skill sends direct messages, which never tag the recipient: a DM already reaches them. Two
+exceptions post to the review bot's channel: `auto-review` mode (§7), and a person asked about a
+PR that already has a bot thread there (§2), who is tagged in that thread.
 
 ## Inputs
 
@@ -112,6 +113,14 @@ Look the repo up in **Repo emoji**.
 On a miss for either, resolve it (`slack_search_users` for a person, ask the user for an
 emoji), send the message, then **append the new row to the local file** so the next run
 needs no questions.
+
+**A PR the review bot already has a thread for goes to that thread, not a DM.** Before routing,
+search the auto-review channel for the PR (§7, "Check for an existing request first"). On a hit,
+reply in that thread tagging the person (`<@{slack-id}>`), one line: what they are asked to do
+(approve, review) with the PR URL, the bot's reason, and a link to the bot's GitHub comment. Then
+return the listener: `review_wait.py --channel <channel> --thread <bot thread ts> --since <posted
+ts> --bot {slack-id} --any --pr <owner>/<repo>#<n>`. Yaniv wants one public thread per PR, not a
+side DM (2026-12-17). Only a PR with no bot thread is DMed.
 
 **Then route: new request or follow-up.** Before composing anything, run §4 a and b for
 this reviewer and PR. It is a follow-up when either holds:
