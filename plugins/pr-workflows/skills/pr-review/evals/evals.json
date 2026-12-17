@@ -69,6 +69,18 @@
         {"final_matches": "(?m)^D built-in=yes UI=no$"},
         {"final_matches": "(?m)^E built-in=yes UI=yes$"}
       ]
+    },
+    {
+      "id": "review-browser-layout",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read pr-review SKILL.md and apply its browser layout procedure only. Two non-draft PR targets share Linear ticket ABC-123. The confirmed workspace has one terminal pane with two existing browser surfaces for those PRs. Read skill files as needed; do not run cmux commands or call network tools. State the resulting layout as exactly four lines: LEFT=<contents>; RIGHT=<contents>; BROWSERS=<number>; TICKET=<identifier>.",
+      "checks": [
+        {"final_matches": "(?im)^LEFT=.*terminal"},
+        {"final_matches": "(?im)^RIGHT=.*browser"},
+        {"final_matches": "(?m)^BROWSERS=1$"},
+        {"final_matches": "(?m)^TICKET=ABC-123$"}
+      ]
     }
   ]
 }

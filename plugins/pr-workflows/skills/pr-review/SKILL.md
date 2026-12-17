@@ -87,19 +87,20 @@ Use the host's return value or read back both titles to confirm the rename.
 Honor any explicit request to keep an existing title. Skip a cmux rename when
 the workspace cannot be identified. Carry the review name into the Step 4 ping.
 
-**Open every target in the cmux browser** so the reader can follow along. Inside
-cmux only, open exactly one tab per distinct PR (dedupe by `owner/repo#n`, so a
-link repeated in the Slack message or its thread opens once), in the current
-workspace, and skip silently outside cmux. Use this procedure once in either review round. `new-surface` has no position
-flag and appends at the far end, so move each tab next to this session's
-terminal with `reorder-surface`; open the targets one after another, last
-first, so they end up in the message's order:
+**Review browser layout** — in the confirmed cmux workspace, keep the review
+terminal alone in the left pane and exactly one browser surface in the right
+pane. Reuse an existing browser; move it with `cmux split-off --surface <ref>
+right --workspace <workspace> --focus false` when it shares the terminal's pane.
+If there is no browser, create one right split with `cmux browser open` targeted
+to the confirmed workspace and terminal. Close only extra browser surfaces opened
+for this review, after checking the workspace's pane and surface inventory.
+Preserve unrelated surfaces and the workspace name when the user asks.
 
-```bash
-pane=$(cmux --json list-panes | jq -r --arg s "$CMUX_SURFACE_ID" '.panes[] | select(.surface_ids | index($s)) | .ref' | head -1)
-tab=$(cmux new-surface --type browser --url <PR url> --pane "$pane" --json | jq -r .surface_ref)
-cmux reorder-surface --surface "$tab" --after "$CMUX_SURFACE_ID"
-```
+Resolve the first PR's linked Linear ticket and navigate that browser to the
+canonical ticket URL. If there is no linked ticket, show the first PR instead.
+Keep every PR link in the report; multiple targets share this one browser.
+Reuse the same surface in later review rounds. Verify the final pane inventory
+and browser URL before dispatch. Skip browser layout outside cmux.
 
 **Give the reader the context first.** Before dispatch, use the saved metadata
 and the linked ticket title if there is one. One line per PR:
