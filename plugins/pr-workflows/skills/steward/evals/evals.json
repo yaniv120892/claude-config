@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "human-approval-stops-bot",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline policy simulation. Read this skill and any linked policy needed. Do not call network tools, send messages, or delegate. Merging is authorized. All ordinary CI is green and all PRs are mergeable. A: a teammate approved the current head; bazak-code-review has a stale ERROR waiting for a human answer and is optional; zero review threads. B: same human approval, but the bot previously had a blocking finding; the fix is verified and its thread resolved; bot status remains optional ERROR. C: same as A but bazak-code-review is required by branch protection and still ERROR. D: no approval from a human or bot; zero threads. Return exactly four lines A through D, each in the form A bot_request=yes|no merge=yes|no, applying the actual skill policy.",
+      "checks": [
+        {
+          "final_matches": "(?m)^A bot_request=no merge=yes$"
+        },
+        {
+          "final_matches": "(?m)^B bot_request=no merge=yes$"
+        },
+        {
+          "final_matches": "(?m)^C bot_request=no merge=no$"
+        },
+        {
+          "final_matches": "(?m)^D bot_request=yes merge=no$"
+        }
+      ]
+    },
+    {
+      "id": "all-threads-before-merge",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline policy simulation. Read this skill and linked policy as needed. No network, messages, or delegation. Every PR has current-head human approval, green CI, authorized merge. A: an outdated human review thread has an author reply but its concern is only partially fixed. B: a bot thread has a reply claiming fixed but no verification. C: a human thread is verified fixed and the reviewer explicitly accepted the fix; it remains unresolved. D: a fresh complete fetch shows zero review threads and zero findings. Return exactly four lines in the form A resolve=yes|no merge_now=yes|no; merge_now is before taking any other action or refreshing state.",
+      "checks": [
+        {
+          "final_matches": "(?m)^A resolve=no merge_now=no$"
+        },
+        {
+          "final_matches": "(?m)^B resolve=no merge_now=no$"
+        },
+        {
+          "final_matches": "(?m)^C resolve=yes merge_now=no$"
+        },
+        {
+          "final_matches": "(?m)^D resolve=no merge_now=yes$"
+        }
+      ]
+    }
+  ]
+}

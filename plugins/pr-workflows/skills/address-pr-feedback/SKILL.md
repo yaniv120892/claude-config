@@ -229,6 +229,11 @@ of these hold on a fresh fetch of the PR:
 - no Qodo thread is left open: `pr_feedback.py list --pr <NUMBER> --all` shows `resolved: true` on
   every Qodo thread (human reviewers' threads stay open for them)
 
+Before sending to the review bot, apply [steward's human-approval stop](../steward/SKILL.md#approved):
+a valid current-head human approval suppresses any additional bot review request or listener.
+Before merging, use the same policy's fresh all-thread gate: every human and bot thread must be
+resolved after verification. Leaving human threads open here is only for the re-review phase.
+
 Send it right after the push and the replies. Don't wait for CI or Qodo: the reviewer can read the
 replies while they run, and a fast back-and-forth is the point. Keep watching both afterwards
 (`steward`). If either finds something, fix it and push. A red CI that the fixes did not cause (it
