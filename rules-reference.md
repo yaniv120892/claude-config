@@ -19,6 +19,22 @@ You are working with a Senior Developer. When suggesting rules or patterns:
 - Skip basic syntax explanations
 - Be direct and concise
 
+**Design for the Likely Next Change, Build Only This One** — a design that fits only today's case
+turns the next request into a rewrite, but code written for an imagined case is dead weight
+> Pattern: Before a spec or implementation, name the next two or three changes the work will
+> plausibly see, and show in the spec how the design takes each one. The cheap moves: every caller
+> reads one accessor, so moving the data later changes one function; a generic name and shape (a
+> set of named archives) over one tied to today's customer (Keter's markets); an additive change
+> (a new optional key) that leaves every existing tenant on its old path; a seam between
+> concepts that will diverge (the site that publishes, the connectors it lists). Build only what
+> this change needs, and list the deferred steps in the spec with what each would cost.
+> Avoid: Hardcoding one customer's case into a shape the second customer has to tear up; config
+> options, abstractions or code paths for a case nobody asked for — the seam is the design, not
+> pre-built code.
+> Origin: RDBAZ-1894 (2026-12-17), one website shared by Keter's three tenants: the user asked
+> that every implementation assume later changes, e.g. moving a code-config link to the database,
+> one MCP replacing three, Bazak hosting after a zip-only first release.
+
 ## Memory Management Protocol
 
 After completing any fix for a code implementation or style choice, evaluate whether the fix reflects a **recurring architectural or stylistic preference** (not a one-off mistake). Signals include:
