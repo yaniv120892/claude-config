@@ -139,7 +139,8 @@ reuse findings even when one agent runs both.
 assignment. Use neither `--comment` nor `--fix`. If instructed to use
 `ReportFindings`, also return those findings as text.
 
-**Built-in on Codex:** run `codex review --base <scope-start-sha>` in a
+**Built-in on Codex:** first follow [Codex launch](../../references/codex-launch.md)
+for sandboxed macOS hosts. Run `codex --sandbox workspace-write review --base <scope-start-sha>` in a
 detached temporary worktree at the pinned head, then remove the worktree.
 For a full review, use the effective base of this PR so stacked PRs stay
 separate. Use a temporary clone if needed. Return severity, head file:line,

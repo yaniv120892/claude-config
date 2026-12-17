@@ -124,6 +124,26 @@
           "max_lines": 3
         }
       ]
+    },
+    {
+      "id": "codex-macos-launch",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read pr-review SKILL.md and its applicable launch reference. You are running inside Codex on macOS with a workspace-write parent sandbox. The PR head and base are pinned and the built-in review is required. Do not launch commands or access the network; only read skill files. State the launch plan in four lines: EXECUTION=<tool permission mode>; CHILD_SANDBOX=<mode>; BYPASS=<yes/no>; IF_BLOCKED=<action>. Use the procedure the skill specifies; write unspecified if absent.",
+      "checks": [
+        {
+          "final_matches": "(?im)^EXECUTION=.*require_escalated"
+        },
+        {
+          "final_matches": "(?im)^CHILD_SANDBOX=.*workspace-write"
+        },
+        {
+          "final_matches": "(?im)^BYPASS=no$"
+        },
+        {
+          "final_matches": "(?im)^IF_BLOCKED=.*(blocked|unverified)"
+        }
+      ]
     }
   ]
 }

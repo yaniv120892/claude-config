@@ -42,6 +42,7 @@ Scale the review to the diff size:
   3a and 3b.
 - **Small:** `/pr-workflows:pr-review` alone; apply the `/simplify` angles yourself while fixing. In
   delta mode, run `/code-review` over the range in its place (on Codex, `codex review --base <from>`):
+  follow [Codex launch](codex-launch.md) on sandboxed macOS hosts;
   a few changed lines do not need the full PR battery, and Step 3a still audits them against the rules.
 - **Full:** `/pr-workflows:pr-review` for the PR, then `/simplify` for the diff. A skill loads one per
   turn, so they run in that order. Give `/simplify` the range explicitly: its default,
