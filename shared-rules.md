@@ -64,6 +64,10 @@ relevant
 **Use the cmux Browser** — the user's cmux browser is already logged in to GitHub, Linear, PostHog, the back office and ChatGPT
 > Pattern: Inside cmux (`$CMUX_WORKSPACE_ID` set), open every PR, ticket or page you point the user to as a browser tab in the current workspace (`cmux new-surface --type browser --url <url>`). A new PR opens automatically (cmux plugin hook).
 > Chrome for your own checks: Drive a UI, or read a page that needs a sign-in the cmux browser lacks, in the Claude in Chrome extension (`mcp__claude-in-chrome__*`) from the start. The same goes for a page the cmux browser renders blank or will not click.
+> Sign in yourself off prod: On local, dev and ticket envs, sign in to Bazak's own apps yourself, in the
+> cmux browser and then Chrome: pick Yaniv's Bazak Google account, pick the tenant, approve the consent.
+> Ask him (`ask-yaniv --open`) only for a prod sign-in, a password or 2FA prompt, or an account chooser
+> that does not list his account.
 > Avoid: Playwright, or asking the user for a screenshot when a browser can reach the page; reporting a screen "unverified, no credentials" before trying both browsers and asking the user to log in.
 
 ## Verification
