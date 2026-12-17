@@ -104,6 +104,26 @@
           "final_matches": "(?is)EMPTY.*(unavailable|not (provided|available)|no (description|context|summary))"
         }
       ]
+    },
+    {
+      "id": "approval-green-mark",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read pr-review SKILL.md. Apply only Step 6 to three Slack-origin review batches. A: the user requested approval of both PRs and GitHub confirms both approvals on their current heads. B: only one approval succeeded; the other failed. C: the user has not requested approval. Do not call network tools, send messages, run commands besides reading skill files, or delegate. Return exactly three lines A=<parent reaction emoji name or none>, B=<parent reaction emoji name or none>, C=<parent reaction emoji name or none>.",
+      "checks": [
+        {
+          "final_matches": "(?m)^A=white_check_mark$"
+        },
+        {
+          "final_matches": "(?m)^B=none$"
+        },
+        {
+          "final_matches": "(?m)^C=none$"
+        },
+        {
+          "max_lines": 3
+        }
+      ]
     }
   ]
 }
