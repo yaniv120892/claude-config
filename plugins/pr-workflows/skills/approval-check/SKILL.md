@@ -54,8 +54,9 @@ only** (the suggestion or a question, no approval), **Hold**.
 
 - User at the terminal: `AskUserQuestion`.
 - Unattended (the `pr-dm-listener` started the session, or the prompt says the
-  user is away): the `ask-yaniv` skill with `--stage request-review`, the same
-  four options, the PR and Slack thread as `--link`. The user decides from the
+  user is away): the `ask-yaniv` skill with `--channel C0CLK8TE9BK`
+  (`agent-pr-reviews`, where `pr-review` asks too) and `--stage request-review`,
+  the same four options, the PR and Slack thread as `--link`. The user decides from the
   Slack message alone, so `--question` carries the Background and the before →
   after in three to five short sentences, and `--why` the verdict and the text
   of the suggestion.
