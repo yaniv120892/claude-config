@@ -192,3 +192,18 @@ test('queues approval gates addressed to the owner and resolves their approval c
   assert.equal(result.approvalContext, true)
   assert.equal(result.url, 'https://github.com/acme/app/pull/42')
 })
+
+test('queues the multi-line approval request the reviewer bot posts once a PR is clean', async (context) => {
+  const inbox = openInbox(inboxPath(context))
+  const approval = { channel: 'C1', channel_type: 'channel', thread_ts: parent.ts,
+    ts: '170.000001', user: 'UREVIEW', bot_id: 'B0CDWNDAVC1',
+    text: '<https://github.com/acme/app/pull/42|app#42>:\n:white_check_mark: clean\n:hand: waiting for human approval · <https://github.com/acme/app/pull/42#issuecomment-1|Read what needs approval>\n:raising_hand: <@U1> please approve\n:lock: security' }
+  const progress = { ...approval, ts: '160.000001', text: approval.text.replace('<@U1> please approve', 'meanwhile reviewing') }
+  inbox.add(progress, 'U1', true)
+  assert.deepEqual(inbox.pending(), [])
+  inbox.add(approval, 'U1', true)
+  assert.equal(inbox.pending().length, 1)
+  const result = await threadReview([parent, approval], approval)
+  assert.equal(result.approvalContext, true)
+  assert.equal(result.url, 'https://github.com/acme/app/pull/42')
+})

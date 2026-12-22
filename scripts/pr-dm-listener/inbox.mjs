@@ -79,7 +79,7 @@ function reviewAsked(text, ownUser) {
 
 function approvalAsked(message, ownUser) {
   const text = message.text ?? ''
-  const approvalGate = text.includes(`<@${ownUser}>`) && /\bapproval gate\b/i.test(text)
+  const approvalGate = text.includes(`<@${ownUser}>`) && /\b(?:approval gate|waiting for human approval|(?:please|you) approve)\b/i.test(text)
   const legacyApproval = /: needs (?:approval|teammate)\b/.test(text) && text.includes(`<@${ownUser}> to approve`)
   return message.bot_id === 'B0CDWNDAVC1'
     && (approvalGate || legacyApproval)

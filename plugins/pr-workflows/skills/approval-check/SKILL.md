@@ -1,14 +1,15 @@
 ---
 name: approval-check
 argument-hint: <Slack thread link or PR URL>
-allowed-tools: Bash(gh:*), Read, AskUserQuestion, ToolSearch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
+allowed-tools: Bash(gh:*), Bash(python3:*), Read, Skill, AskUserQuestion, ToolSearch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
 description: Use when someone asks for your approval on a PR that a review bot already cleared and that only waits for a human approval — "needs your GitHub approval", "reviewer change", "is it okay to approve?", "give me the high level", or /approval-check with a Slack thread or PR link. A high-level verdict, then approve on the user's word. Not a full review; for that use pr-review.
 ---
 
 # Approval Check
 
-The bot already reviewed the code. The user wants to know what the PR does and
-whether anything stops an approval, in a minute, not a review.
+The bot already reviewed the code. The user wants to understand what the PR is
+about and whether anything stops an approval, in a minute, not a review. They
+have not seen the ticket or the code.
 
 ## Step 1 — Read
 
@@ -24,6 +25,9 @@ gh pr view <n> --repo <slug> --json title,state,isDraft,headRefOid,additions,del
 gh pr diff <n> --repo <slug>
 ```
 
+Read the linked ticket too (the PR's `linear` comment carries its text): it holds
+the reason the PR body often leaves out.
+
 A merged, closed or draft PR gets no approval: say so and stop.
 
 ## Step 2 — Verdict
@@ -31,16 +35,30 @@ A merged, closed or draft PR gets no approval: say so and stop.
 Reply in chat, short:
 
 - **Verdict** first: OK to approve, or what stops it.
-- **What it does**: the problem in one line, the change in two to four bullets
-  naming the files that matter.
+- **Background**: two to four plain sentences for someone new to it. What the
+  product area is and who uses it, how it works today, why someone wants it
+  changed, and where this PR sits among its sibling PRs. Explain every feature,
+  table or flag name the first time it appears.
+- **What changes**: before → after as a user or operator sees it, then two to
+  four bullets naming the files that matter.
+- **What you are approving**: why the bot wants a human (its gate labels, in
+  plain words), who is affected if it is wrong, and how it is undone.
 - **Suggestions**: at most three, none blocking unless said. Prefer the ones a
   diff-only bot misses: a test built on a made-up input instead of a recorded
   real one, production evidence the ticket needs before Done, a follow-up left
   open by an earlier PR in the same thread.
 - What you did not check, in one line.
 
-Then ask once with `AskUserQuestion`: **Approve**, **Approve + suggestion**
-(name which), **Hold**.
+Then ask once: **Approve**, **Approve + suggestion** (name which), **Comment
+only** (the suggestion or a question, no approval), **Hold**.
+
+- User at the terminal: `AskUserQuestion`.
+- Unattended (the `pr-dm-listener` started the session, or the prompt says the
+  user is away): the `ask-yaniv` skill with `--stage request-review`, the same
+  four options, the PR and Slack thread as `--link`. The user decides from the
+  Slack message alone, so `--question` carries the Background and the before →
+  after in three to five short sentences, and `--why` the verdict and the text
+  of the suggestion.
 
 ## Step 3 — Approve on the user's word
 
@@ -50,3 +68,6 @@ re-check the head SHA has not moved since Step 1 (a new head needs Step 1 again)
 if any, and confirm `APPROVED` before touching Slack. Then, for a Slack target,
 react `white_check_mark` on the parent and reply in the thread:
 `Approved` alone, or `Approved with a small suggestion` when a body was posted.
+
+On **Comment only**, post the text with `gh pr comment` and reply `commented:`
+with the PR link in the thread, with no reaction. On **Hold**, post nothing.
