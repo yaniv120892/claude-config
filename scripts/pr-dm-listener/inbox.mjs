@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { askKind } from './ask-kind.mjs'
 import { PR_URL } from './name.mjs'
 
 const timestamp = () => (Date.now() / 1000).toFixed(6)
@@ -19,8 +20,7 @@ export function openInbox(path, initialTimestamp = timestamp()) {
   return {
     get scannedThrough() { return state.scannedThrough },
     add({ channel, channel_type, ts, thread_ts, user, text, subtype, bot_id }, ownUser, automatic = false) {
-      const approvalRequest = automatic && approvalAsked({ text, bot_id }, ownUser)
-      const ignoredSender = !channel || !ts || !user || user === ownUser || subtype || (bot_id && !approvalRequest)
+      const ignoredSender = !channel || !ts || !user || user === ownUser || subtype || (bot_id && !automatic)
       if (ignoredSender) {
         return
       }
@@ -69,24 +69,7 @@ export async function reviewUrl({ slack, request }) {
   }
 }
 
-const DIRECT_REVIEW = /^(?:[\s,:–—-]|<https?:[^>]+>)*(?:(?:please\s+)?(?:review|re[- ]review|re[- ]approve)\b|(?:can|could|would)\s+(?:you|u)\s+(?:please\s+)?(?:review|re[- ]review|re[- ]approve|take (?:a|another) look)\b|security\s*·\s*approval gate\b)/i
-const REVIEW_REQUEST = /\b(?:please (?:review|re[- ]review|re[- ]approve|approve|take another look)|needs? your (?:review|approval))\b/i
-
-function reviewAsked(text, ownUser) {
-  const addressed = (text ?? '').split(`<@${ownUser}>`).slice(1).map((part) => part.split('<@')[0])
-  return addressed.some((part) => DIRECT_REVIEW.test(part) || REVIEW_REQUEST.test(part))
-}
-
-function approvalAsked(message, ownUser) {
-  const text = message.text ?? ''
-  const approvalGate = text.includes(`<@${ownUser}>`) && /\b(?:approval gate|waiting for human approval|(?:please|you) approve)\b/i.test(text)
-  const legacyApproval = /: needs (?:approval|teammate)\b/.test(text) && text.includes(`<@${ownUser}> to approve`)
-  return message.bot_id === 'B0CDWNDAVC1'
-    && (approvalGate || legacyApproval)
-    && PR_URL.test(text)
-}
-
-export async function automaticReviewThread({ slack, request, ownUser }) {
+export async function automaticReviewThread({ slack, request, ownUser, classify = askKind }) {
   const messages = []
   for await (const message of pages(slack, 'conversations.replies', 'messages', {
     channel: request.channel, ts: request.thread_ts,
@@ -94,22 +77,29 @@ export async function automaticReviewThread({ slack, request, ownUser }) {
     messages.push(message)
   }
   const trigger = messages.find(({ ts, user }) => ts === request.ts && user === request.user)
-  const approvalContext = trigger && approvalAsked(trigger, ownUser)
-  const requestedReview = approvalContext || (trigger && !trigger.bot_id && reviewAsked(trigger.text, ownUser))
-  if (!requestedReview) {
+  const ownThread = messages[0]?.user === ownUser
+  const urls = [...new Set(messages.flatMap(({ text }) => [...(text ?? '').matchAll(new RegExp(PR_URL, 'g'))]
+    .map(([url]) => url)))]
+  if (!trigger || ownThread || !urls.length) {
     return
   }
-  const urls = new Set(messages.flatMap(({ text }) => [...(text ?? '').matchAll(new RegExp(PR_URL, 'g'))]
-    .map(([url]) => url)))
-  const acknowledgments = messages.filter(({ user, text }) => user === ownUser && isCommentAcknowledgment(text))
-  const lastAcknowledgment = acknowledgments.at(-1)
-  const requester = messages[0]?.user
-  const followUp = lastAcknowledgment && messages.find((message) =>
-    Number(message.ts) > Number(lastAcknowledgment.ts) && message.user === requester
-      && !message.bot_id && reviewAsked(message.text, ownUser))
-  const url = trigger.text.match(PR_URL)?.[0] ?? urls.values().next().value
-  if (url) {
-    return { urls: [...urls], url, followUp: followUp?.ts === request.ts, previouslyCommented: Boolean(lastAcknowledgment), ...(approvalContext ? { approvalContext: true } : {}) }
+  const kind = await classify({ messages, trigger, ownUser }).then(({ choice }) => choice, (error) => {
+    // An extra session is cheap; a missed request leaves a teammate waiting.
+    console.error(new Date().toISOString(), `Could not classify ${request.channel}/${request.ts}, opening it: ${error.message}`)
+    return 'approve'
+  })
+  if (kind === 'nothing') {
+    return
+  }
+  const acknowledged = messages.filter(({ user, text }) => user === ownUser && isCommentAcknowledgment(text))
+    .map(({ ts }) => Number(ts))
+  const approvalContext = kind === 'approve'
+  return {
+    urls,
+    url: trigger.text.match(PR_URL)?.[0] ?? urls[0],
+    approvalContext,
+    followUp: !approvalContext && acknowledged.some((ts) => ts < Number(trigger.ts)),
+    answered: acknowledged.some((ts) => ts > Number(trigger.ts)),
   }
 }
 

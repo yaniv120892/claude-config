@@ -74,8 +74,9 @@ test('starts a first-review session and sends a follow-up to its existing termin
   let workspaces = []
   let watched = false
   let state = 'OPEN'
+  let kind = 'review'
   const route = () => routeAutomaticReview({
-    request, ownUser: 'U1', watch: () => watched, start: async (launch) => launches.push(launch),
+    request, ownUser: 'U1', classify: async () => ({ choice: kind }), watch: () => watched, start: async (launch) => launches.push(launch),
     callSlack: async (method) => method === 'conversations.replies' ? { messages } : { permalink: target },
     run: async (command, args) => {
       commands.push([command, ...args])
@@ -113,6 +114,7 @@ test('starts a first-review session and sends a follow-up to its existing termin
   assert.equal(launches.length, 1)
   const approval = { ...message, bot_id: 'B0CDWNDAVC1', text: `<${url}|app#42>: <@U1> agent behaviour · approval gate · <${url}#issuecomment-1|Comment>` }
   messages = [parent, approval]
+  kind = 'approve'
   workspaces = []
   await route()
   assert.equal(launches.length, 2)

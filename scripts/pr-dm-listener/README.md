@@ -1,15 +1,19 @@
 # pr-dm-listener
 
 A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. In channels listed in
-`~/.claude/slack-waits/auto-review-channels` (one Slack channel ID per line), the listener starts
-Claude Code with `/pr-workflows:pr-review` for direct human review requests in PR threads. It opens the session in cmux under
-`pr-reviews`. When the requester follows up after your comment acknowledgment, the listener sends
-`pr-second-review` to the existing session. A live thread watcher owns its follow-ups, so the
-listener leaves those to the watcher. Other channel tags keep the **Review / Dismiss** dialog.
-Bazak Code Review approval tags in these channels open or reuse a session that runs
-`/pr-workflows:approval-check`, which explains the PR and asks for your decision in Slack through `ask-yaniv`.
-The bot has reworded its request several times; `approvalAsked` in `inbox.mjs` holds the accepted wordings, and
-a tag in a wording it does not know opens nothing. A closed review workspace is recreated for a new gate.
+`~/.claude/slack-waits/auto-review-channels` (one Slack channel ID per line), every message that tags you in
+a PR thread someone else started, people and bots alike, goes to a decision model (`ask-kind.mjs`, through the
+bazak plugin's `decide` skill), which reads the thread up to that message and picks one:
+
+- **approve**: opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check`, which explains
+  the PR and asks for your decision in Slack through `ask-yaniv`. A closed review workspace is recreated for a new ask.
+- **review**: opens one running `/pr-workflows:pr-review`. After your comment acknowledgment, it sends
+  `pr-second-review` to the existing session instead; a live thread watcher owns its follow-ups, so the listener
+  leaves those to the watcher.
+- **nothing**: ignored (thanks, news, questions, someone else being asked).
+
+When the model cannot be reached the request opens as an approval, and the log says so. Channel tags outside
+these channels keep the **Review / Dismiss** dialog.
 Restart the listener after changing the channel list.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener

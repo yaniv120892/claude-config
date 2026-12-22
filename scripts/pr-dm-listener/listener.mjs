@@ -129,8 +129,8 @@ export function waiterOwnsReply({ request, dir = WAITS, now = Date.now() }) {
   }
 }
 
-export async function routeAutomaticReview({ request, callSlack, ownUser, run = sh, start = openReview, watch = waiterOwnsReply }) {
-  const thread = await automaticReviewThread({ slack: callSlack, request, ownUser })
+export async function routeAutomaticReview({ request, callSlack, ownUser, run = sh, start = openReview, watch = waiterOwnsReply, classify }) {
+  const thread = await automaticReviewThread({ slack: callSlack, request, ownUser, classify })
   if (!thread) {
     return
   }
@@ -162,8 +162,7 @@ export async function routeAutomaticReview({ request, callSlack, ownUser, run = 
     await run('cmux', ['paste', '--surface', terminals[0].ref, '--submit', '--', reviewPrompt({ target, followUp: true, approvalContext: thread.approvalContext })])
     return
   }
-  const alreadyHandled = thread.previouslyCommented && !thread.followUp && !thread.approvalContext
-  if (alreadyHandled) {
+  if (thread.answered && !thread.approvalContext) {
     return
   }
   const [, slug, repo, number] = thread.url.match(PR_URL)
