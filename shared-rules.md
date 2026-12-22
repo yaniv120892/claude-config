@@ -157,6 +157,17 @@ and mod on the machine, and `gh run watch` defaults to a 3 s refresh, so two wat
 > time from `gh api rate_limit` (free) and wait for it once.
 > Avoid: A bare `--watch`; retrying a rate-limited call; one watcher per subagent for the same PR.
 
+## Running Commands
+
+**Run an Allowed Command Plain and Alone** — an allow rule matches the command text as written, so a
+script, function or variable around it hides the match and auto mode can block a step already approved
+> Pattern: Make each deploy, merge or other sensitive command its own Bash call, spelled as the
+> `permissions.allow` rule spells it, with literal values:
+> `gh workflow run deploy.yaml -R bazakai/bazak-mastra --ref main -f environment=me-west1-production`.
+> Run the checks before it and the watch after it as separate calls.
+> Avoid: The command inside a loop, function or `$VAR`; one call that mixes it with commands no rule
+> covers. A command that was blocked is not retried in a new shape without the user's yes in chat.
+
 ## Killing Processes
 
 **Options Before the Pattern in `pkill`/`pgrep`** — macOS's BSD `pkill` stops reading options at
