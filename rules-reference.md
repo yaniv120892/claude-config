@@ -129,6 +129,13 @@ An action only he can do goes through the same ask (2026-12-17). During RDBAZ-18
 > Pattern: `gh run watch <id> --interval 30 --compact --exit-status` (`--compact` also keeps the step list out of context); `gh pr checks <n> --watch --interval 30`; a hand-written loop sleeps 30 s or more. On a rate-limit error, read the reset time from `gh api rate_limit`, which costs no quota, and wait for it once.
 > Avoid: A bare `--watch`; retrying a rate-limited call; one watcher per subagent for the same PR.
 
+## Running Commands
+
+**Run an Allowed Command Plain and Alone** — in auto mode a matching allow rule skips the classifier, but only when every part of the command matches a rule as written: a compound command is split on `&&`, `;`, `|` and newlines and each part needs its own match. On 2026-12-22 a session wrapped two approved production deploys in a shell function that took the repo name as a variable and first checked that `main` had not moved. `Bash(gh workflow run deploy.yaml -R bazakai/bazak-mastra *)` was in the allow list, the text did not match it, and the classifier blocked the deploy as "Destructive or Unwanted Actions". The user's approval was a Slack button press, which reached the session as command output; the docs only describe approval typed in the chat.
+> Pattern: Make each deploy, merge or other sensitive command its own Bash call, spelled as the `permissions.allow` rule spells it, with literal values. Run the checks before it and the watch after it as separate calls.
+> Avoid: The command inside a loop, function or `$VAR`; one call that mixes it with commands no rule covers. A command that was blocked is not retried in a new shape without the user's yes in chat: this rule is for writing the first attempt correctly, not for getting around a block.
+> Source: https://code.claude.com/docs/en/permissions and https://code.claude.com/docs/en/permission-modes
+
 ## Killing Processes
 
 **Options Before the Pattern in `pkill`/`pgrep`** — on macOS, `pkill` and `pgrep` parse options with BSD `getopt`, which stops at the first non-option argument. Every later argument, including one that looks like a flag, is read as another pattern, and a process matching *any* pattern is signalled. On 2026-11-26 a session ran `pkill -f "gh run watch 45874098417" -n 2>/dev/null`. The `-n` became a pattern, matched `/usr/bin/login -flp … /bin/bash --noprofile --norc …`, the parent of every cmux terminal, and killed every pane and Claude session on the machine except the one that ran it. The `2>/dev/null` hid it.
