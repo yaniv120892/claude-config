@@ -6,11 +6,10 @@ Claude Code with `/pr-workflows:pr-review` for direct human review requests in P
 `pr-reviews`. When the requester follows up after your comment acknowledgment, the listener sends
 `pr-second-review` to the existing session. A live thread watcher owns its follow-ups, so the
 listener leaves those to the watcher. Other channel tags keep the **Review / Dismiss** dialog.
-Bazak Code Review approval tags in these channels open or reuse a session that explains the linked
-risk note and asks for **Approve** or **Raise questions**.
-Both `approval gate` mentions and the older `needs approval … to approve` messages are accepted.
-The session explains what changed, the decision needed, risks and mitigations, and its recommendation
-before waiting for your explicit choice. A closed review workspace is recreated for a new gate.
+Bazak Code Review approval tags in these channels open or reuse a session that runs
+`/pr-workflows:approval-check`, which explains the PR and asks for your decision in Slack through `ask-yaniv`.
+The bot has reworded its request several times; `approvalAsked` in `inbox.mjs` holds the accepted wordings, and
+a tag in a wording it does not know opens nothing. A closed review workspace is recreated for a new gate.
 Restart the listener after changing the channel list.
 
 Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener

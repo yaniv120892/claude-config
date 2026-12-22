@@ -121,16 +121,14 @@ test('starts a first-review session and sends a follow-up to its existing termin
   workspaces = [{ ref: 'workspace:1', description: target }]
   watched = true
   await route()
-  assert.match(commands.at(-1).at(-1), /Explain the approval request/)
+  assert.match(commands.at(-1).at(-1), /^\/pr-workflows:approval-check /)
 })
 
 
-test('approval context explains risks before asking for a decision', () => {
-  const prompt = reviewPrompt({ target: 'https://example.slack.com/archives/C1/p1001', approvalContext: true })
-  assert.match(prompt, /Read the linked GitHub risk comment/)
-  assert.match(prompt, /remaining risks, mitigations/)
-  assert.match(prompt, /what changes, why a human decision is required, who is affected/)
-  assert.match(prompt, /give a recommendation/)
-  assert.match(prompt, /Approve or Raise questions/)
+test('approval context runs approval-check and asks for the decision in Slack', () => {
+  const target = 'https://example.slack.com/archives/C1/p1001'
+  const prompt = reviewPrompt({ target, approvalContext: true })
+  assert.ok(prompt.startsWith(`/pr-workflows:approval-check ${target} `))
+  assert.match(prompt, /ask-yaniv/)
   assert.match(prompt, /wait for my explicit choice/)
 })
