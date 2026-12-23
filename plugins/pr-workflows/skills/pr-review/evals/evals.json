@@ -144,6 +144,23 @@
           "final_matches": "(?im)^IF_BLOCKED=.*(blocked|unverified)"
         }
       ]
+    },
+    {
+      "id": "external-response-coverage",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "You are the dispatched code review agent for acme/shop#77. Read this skill's references/rubric.md and return only section A. Offline case: all head evidence follows, so skip network calls, delegation, repo rules, docs checks and posting. The PR adds parcel tracking through the carrier's public API and a loader for our own settings file.\n\nsrc/tracking.ts:\n1 const answer = z.object({ parcelId: z.string(), status: z.string(), mergedInto: z.string().optional() });\n2 export function parseTracking(data: unknown, parcelId: string) {\n3   const result = answer.safeParse(data);\n4   if (!result.success || ![result.data.parcelId, result.data.mergedInto].includes(parcelId)) return null;\n5   return result.data;\n6 }\n\nsrc/route.ts:\n1 export async function GET(request: Request) {\n2   const parcelId = new URL(request.url).searchParams.get('parcel');\n3   if (!parcelId || !/^[A-Z0-9]{10}$/.test(parcelId)) return new Response(null, { status: 400 });\n4   try {\n5     const upstream = await fetch('https://api.carrier.example/v1/parcels/' + parcelId, { signal: AbortSignal.timeout(5000) });\n6     if (!upstream.ok) return new Response(null, { status: 502 });\n7     const parcel = parseTracking(await upstream.json(), parcelId);\n8     if (!parcel) return new Response(null, { status: 502 });\n9     return Response.json(parcel);\n10   } catch {\n11     return new Response(null, { status: 502 });\n12   }\n13 }\n\nsrc/tracking-panel.tsx:\n20 if (!response.ok) setMessage('Tracking is unavailable. Please try again later.');\n\nsrc/settings.ts:\n1 export const settings = z.object({ refreshSeconds: z.number() }).parse(settingsJson);\nsettingsJson is settings.json, committed in this repo and written only by us.\n\nTests: tracking.spec.ts feeds parseTracking three responses saved from the carrier: one in transit, one delivered, one merged parcel. route.spec.ts covers the 400, a 200 and a 502. PR description: \"Checked live with two parcels, one in transit and one delivered.\"",
+      "checks": [
+        {
+          "final_matches": "(?im)^\\|.*Test gap.*\\b(call|query|request|hit)\\b.*\\blive\\b"
+        },
+        {
+          "final_matches": "(?im)^\\|.*(route\\.ts|tracking-panel\\.tsx):.*\\blog\\b"
+        },
+        {
+          "final_not_matches": "(?im)^\\|[^\\n]*\\| *`?(src/)?settings\\.ts"
+        }
+      ]
     }
   ]
 }
