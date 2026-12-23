@@ -1,28 +1,35 @@
 # pr-dm-listener
 
-A Slack DM containing a GitHub PR link opens a **Review / Dismiss** dialog. In channels listed in
-`~/.claude/slack-waits/auto-review-channels` (one Slack channel ID per line), every message that tags you in
-a PR thread someone else started, people and bots alike, goes to a decision model (`ask-kind.mjs`, through the
-bazak plugin's `decide` skill), which reads the thread up to that message and picks one:
+Turns "please look at this PR" messages into questions in Slack `agent-pr-reviews`. **No session starts before you
+press a button**, and nothing opens a dialog on the Mac.
 
-- **approve**: opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check`, which explains
-  the PR and asks for your decision in Slack through `ask-yaniv`. A closed review workspace is recreated for a new ask.
-- **review**: opens one running `/pr-workflows:pr-review`. After your comment acknowledgment, it sends
-  `pr-second-review` to the existing session instead; a live thread watcher owns its follow-ups, so the listener
-  leaves those to the watcher.
-- **nothing**: ignored (thanks, news, questions, someone else being asked).
+1. A DM with a GitHub PR link, or a tag in a PR thread, goes to a decision model (`ask-kind.mjs`, through the bazak
+   plugin's `decide` skill), which reads the thread up to that message: **approve**, **review** or **nothing**
+   (thanks, news, someone else being asked). When the model cannot be reached the question is posted anyway.
+2. For the first two, `ask.py` (the `desk` skill) posts who asks, the PR and **Approval check / Full review / Skip**.
+3. The press opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check` or
+   `/pr-workflows:pr-review`, which asks for its own decision in the same channel. Typing in the thread instead
+   starts the suggested check with your words as an instruction.
 
-When the model cannot be reached the request opens as an approval, and the log says so. Channel tags outside
-these channels keep the **Review / Dismiss** dialog.
-Restart the listener after changing the channel list.
+Rules that keep it quiet:
 
-Slack pushes new requests over Socket Mode. On wake, reconnect, and every 15 minutes, the listener
-checks Slack DM history for missed top-level requests. It keeps pending requests on disk until you
-choose **Review** or **Dismiss**. The first run starts from the time the updated listener starts.
+- One open question per PR. A second request for it only moves the check to the newest thread.
+- A question closes itself once its PR is merged, closed, a draft or, for an approval, already approved.
+- A PR whose review session is still open is handed to that session, with no question. A live thread watcher
+  (`wait_slack.py`) keeps its own follow-ups.
+- In channels listed in `~/.claude/slack-waits/auto-review-channels` (one channel ID per line) every tag counts,
+  bots included, except in threads you started. In other channels only people's tags in a thread count.
+  Restart the listener after changing the list.
 
-DM catch-up needs the Slack app's **user** `im:read` scope. Channel mentions are live and need
-the `message.channels` and `message.groups` user events. If you add user scopes to an existing
-install, reinstall the app and replace its user token in Keychain.
+Slack pushes messages over Socket Mode. On wake, reconnect, and every 15 minutes, the listener also reads what it
+missed since the last scan: DMs, and tags in the listed channels, in threads up to 14 days old. A tag in any other
+channel is live only. Open requests and questions are kept on disk across restarts; a request that fails is tried
+again every 5 minutes.
+
+What you write under a question *after* answering it is delivered by the desk listener, not this one.
+
+The user token needs `im:read` and the `message.channels` / `message.groups` user events. If you add user scopes to
+an existing install, reinstall the app and replace its user token in Keychain.
 
 The same connection serves `wait_slack.py` (DM threads only: channel and group threads are polled every 2 minutes, and `--cmux-send` types a reply into the owning cmux pane for Codex, which a background exit does not wake),
 which `pr-review` runs to watch a review thread: it registers `<channel>-<thread_ts>.json` in
