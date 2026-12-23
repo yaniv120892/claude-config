@@ -57,7 +57,8 @@ query($owner:String!,$repo:String!,$n:Int!){
 
 **The gate.** A PR is review-ready when every one of these holds:
 
-- every `statusCheckRollup` entry is `SUCCESS` or `SKIPPED` — no `FAILURE`, no `PENDING`. The
+- every `statusCheckRollup` entry is `SUCCESS` or `SKIPPED` — no `FAILURE`, and no `PENDING` once
+  the wait below is over. The
   `bazak-code-review` context is exempt: it stays `PENDING` on every new head until the bot is
   asked to review, which is what this request does, and reports `ERROR` when the review quota is
   spent, which says nothing about the PR and does not clear until the quota resets.
@@ -80,6 +81,18 @@ the head; it holds back follow-ups (§4) too.
 
 `mergeStateStatus: BLOCKED` is **not** a failure here. In this org it usually means
 "awaiting approval", which is exactly why the message is being sent.
+
+**Checks still running are waited for, not failed.** When a PR's only gate failure is one or more
+`PENDING` checks (`bazak-code-review` aside), wait for them and run the gate again:
+
+```bash
+gh pr checks <number> --repo <owner>/<repo> --watch --interval 30
+```
+
+Give it at most 30 minutes (a shell loop with a deadline; macOS has no `timeout`). If the head moves
+while waiting, start the gate over on the new head. A check that ends red, or one still running at the
+deadline, holds the PR as any other gate failure does. PRs that were ready from the start wait with
+it, so one message still covers the batch.
 
 **Only ready PRs are sent.** A PR that fails the gate is left out of the message, with no
 override and no "send anyway?" question; the PRs that pass still go out together. Report each
