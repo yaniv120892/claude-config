@@ -17,12 +17,12 @@ async function decideApi() {
   return import(`${plugins['bazak@bazak'][0].installPath}/skills/decide/api.mjs`)
 }
 
-export async function askKind({ messages, trigger, ownUser }) {
+export async function askKind({ messages, trigger, ownUser, direct = false }) {
   const { decide, textBlock } = await decideApi()
   const thread = messages.filter(({ ts }) => Number(ts) <= Number(trigger.ts))
     .map(({ user, text }) => `${user === ownUser ? 'OWNER' : user}: ${(text ?? '').replaceAll(`<@${ownUser}>`, '@OWNER')}`)
   const { answers } = await decide({
-    input: [textBlock(`Earlier messages:\n${thread.slice(0, -1).join('\n\n') || '(none)'}`), textBlock(`Last message:\n${thread.at(-1)}`)],
+    input: [...(direct ? [textBlock('This is a direct message to OWNER, so it addresses OWNER without a tag.')] : []), textBlock(`Earlier messages:\n${thread.slice(0, -1).join('\n\n') || '(none)'}`), textBlock(`Last message:\n${thread.at(-1)}`)],
     questions: { kind: QUESTION },
   })
   return answers.kind

@@ -56,10 +56,18 @@ only** (the suggestion or a question, no approval), **Hold**.
 - Unattended (the `pr-dm-listener` started the session, or the prompt says the
   user is away): the `ask-yaniv` skill with `--channel C0CLK8TE9BK`
   (`agent-pr-reviews`, where `pr-review` asks too) and `--stage request-review`,
-  the same four options, the PR and Slack thread as `--link`. The user decides from the
-  Slack message alone, so `--question` carries the Background and the before →
-  after in three to five short sentences, and `--why` the verdict and the text
-  of the suggestion.
+  the same four options, the PR and Slack thread as `--link`. The user reads
+  it on a phone, so the whole message is about five short lines:
+  - `--ticket` is `<repo>#<n>`, not the session name.
+  - `--question`: at most three short sentences. What the PR changes, before →
+    after, in words that need no ticket or code, and why someone wants it.
+  - `--why`: at most two short sentences. The verdict with the one risk that
+    matters, then the suggestion in a few words, if there is one.
+
+  Leave out the rest of Step 2. The user can reply in the question's thread,
+  before or after answering, and that reply reaches this session: answer it
+  there with `ask.py reply <id> "<two or three short lines>"`. A question back
+  is not a decision: answer it, then ask again.
 
 ## Step 3 — Approve on the user's word
 

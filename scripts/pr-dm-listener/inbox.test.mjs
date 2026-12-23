@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { automaticReviewThread, backfill, openInbox, reviewUrl } from './inbox.mjs'
+import { backfill, openInbox, requestThread } from './inbox.mjs'
 
 const request = { channel: 'D1', ts: '120.000001', user: 'U2', text: 'Please review https://github.com/acme/app/pull/42' }
 
@@ -13,7 +13,7 @@ function inboxPath(context) {
   return join(dir, 'inbox.json')
 }
 
-test('queues a human channel reply tagging the owner and finds the PR in its thread', async (context) => {
+test('queues a human channel reply tagging the owner, once', (context) => {
   const path = inboxPath(context)
   const inbox = openInbox(path)
   const reply = {
@@ -31,15 +31,6 @@ test('queues a human channel reply tagging the owner and finds the PR in its thr
   assert.deepEqual(restarted.pending(), [[`C1/${reply.ts}`, {
     channel: 'C1', ts: reply.ts, thread_ts: reply.thread_ts, user: 'U2',
   }]])
-  const pending = restarted.pending()[0][1]
-  const slack = async (method, args) => {
-    assert.equal(method, 'conversations.replies')
-    assert.equal(args.channel, 'C1')
-    assert.equal(args.ts, reply.thread_ts)
-    return { messages: [request, reply] }
-  }
-  assert.equal(await reviewUrl({ slack, request: pending }), 'https://github.com/acme/app/pull/42')
-  assert.equal(await reviewUrl({ slack: async () => ({ messages: [reply] }), request: pending }), undefined)
 })
 
 test('recovers missed DMs, deduplicates live events, and retains only pending requests after restart', async (context) => {
@@ -105,27 +96,27 @@ const parent = { ...request, text: 'https://github.com/acme/app/pull/42 and http
 const tag = { ts: '140.000001', user: 'U2', text: '<@U1> please review both PRs' }
 
 function threadReview(messages, { trigger = tag, kind = 'review', classify = async () => ({ choice: kind }) } = {}) {
-  return automaticReviewThread({
-    ownUser: 'U1', request: { channel: 'C1', thread_ts: parent.ts, ...trigger }, classify,
+  return requestThread({
+    ownUser: 'U1', skipOwnThread: true, request: { channel: 'C1', thread_ts: parent.ts, ...trigger }, classify,
     slack: async () => ({ messages }),
   })
 }
 
 test('routes by the kind of ask and resolves the whole batch', async () => {
   const batch = {
-    url: 'https://github.com/acme/app/pull/42',
+    asker: 'U2',
     urls: ['https://github.com/acme/app/pull/42', 'https://github.com/acme/jobs/pull/19'],
     followUp: false, answered: false,
   }
-  assert.deepEqual(await threadReview([parent, tag]), { ...batch, approvalContext: false })
-  assert.deepEqual(await threadReview([parent, tag], { kind: 'approve' }), { ...batch, approvalContext: true })
+  assert.deepEqual(await threadReview([parent, tag]), { ...batch, kind: 'review' })
+  assert.deepEqual(await threadReview([parent, tag], { kind: 'approve' }), { ...batch, kind: 'approve' })
   assert.equal(await threadReview([parent, tag], { kind: 'nothing' }), undefined)
 })
 
-test('opens the request when the decision model fails, so no ask is lost', async (context) => {
+test('asks anyway when the decision model fails, so no request is lost', async (context) => {
   context.mock.method(console, 'error', () => {})
   const result = await threadReview([parent, tag], { classify: async () => { throw new Error('offline') } })
-  assert.equal(result.approvalContext, true)
+  assert.equal(result.kind, 'approve')
 })
 
 test('never classifies a thread the owner started or one without a PR', async () => {
@@ -162,4 +153,40 @@ test('queues every tag of the owner in an auto-review channel, bots included, wh
   assert.deepEqual(inbox.pending(), [])
   inbox.add(message, 'U1', true)
   assert.equal(inbox.pending().length, 1)
+})
+
+test('a bot tag covers only the PR it names, on behalf of whoever opened the thread', async () => {
+  const verdict = { ts: '145.000001', user: 'UBOT', bot_id: 'B1', text: '<https://github.com/acme/jobs/pull/19|jobs#19>: <@U1> please approve' }
+  const thread = await threadReview([parent, verdict], { trigger: verdict, kind: 'approve' })
+  assert.deepEqual([thread.urls, thread.asker], [['https://github.com/acme/jobs/pull/19'], 'U2'])
+})
+
+test('a DM is read as addressed to the owner, and a DM reply keeps its thread', async (context) => {
+  const inbox = openInbox(inboxPath(context))
+  inbox.add({ ...request, channel_type: 'im', ts: '130.000001', thread_ts: '120.000001' }, 'U1')
+  const [[, queued]] = inbox.pending()
+  assert.equal(queued.thread_ts, '120.000001')
+  const seen = []
+  await requestThread({
+    request: queued, ownUser: 'U1', classify: async ({ direct }) => { seen.push(direct); return { choice: 'review' } },
+    slack: async (method, { ts }) => { seen.push(ts); return { messages: [{ ...request, user: 'U1' }, { ...request, ts: '130.000001' }] } },
+  })
+  assert.deepEqual(seen, ['120.000001', true])
+})
+
+test('catch-up finds a tag in an old thread, and never queues what was already scanned', async (context) => {
+  const inbox = openInbox(inboxPath(context), '1000000.000000')
+  const old = { ts: '400000.000001', user: 'U2', text: `<@U1> ${request.text}`, latest_reply: '1000050.000001' }
+  const quiet = { ...old, ts: '500000.000001', latest_reply: '500001.000001' }
+  const tagged = { ts: '1000050.000001', user: 'UBOT', bot_id: 'B1', thread_ts: old.ts, text: `<@U1> ${request.text}` }
+  const read = []
+  const slack = async (method, args) => {
+    if (method === 'conversations.list') return { channels: [] }
+    if (method === 'conversations.history') return { messages: [quiet, old] }
+    read.push(args.ts)
+    return { messages: [old, { ...tagged, ts: '999999.000001' }, tagged] }
+  }
+  await backfill({ slack, inbox, ownUser: 'U1', autoChannels: ['C1'], through: '1000100.000000' })
+  assert.deepEqual(read, [old.ts])
+  assert.deepEqual(inbox.pending().map(([key, { thread_ts }]) => [key, thread_ts]), [[`C1/${tagged.ts}`, old.ts]])
 })
