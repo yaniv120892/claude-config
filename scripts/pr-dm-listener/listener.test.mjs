@@ -32,6 +32,12 @@ test('starts Claude with its session id and the prompt as one shell argument', (
   assert.deepEqual(output.trimEnd().split('\n'), ['--session-id', 'abc', prompt])
 })
 
+test('starts the session as the configured agent, and as a plain session without one', () => {
+  const run = (agent) => execFileSync('sh', ['-c', `claude() { printf '%s\n' "$@"; }; ${sessionCommand({ session: 'abc', prompt: 'p', agent })}`], { encoding: 'utf8' }).trimEnd().split('\n')
+  assert.deepEqual(run('reviewer'), ['--agent', 'reviewer', '--session-id', 'abc', 'p'])
+  assert.deepEqual(run(''), ['--session-id', 'abc', 'p'])
+})
+
 
 test('reuses a unique workspace and prefers the exact thread to a PR-title match', () => {
   const target = 'https://example.slack.com/archives/C1/p100000001'

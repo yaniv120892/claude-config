@@ -54,8 +54,12 @@ async function ensureGroup() {
   return out.match(/workspace_group:\d+/)[0]
 }
 
-export function sessionCommand({ session, prompt }) {
-  return `claude --session-id ${session} '${prompt.replaceAll("'", "'\\''")}'`
+const shellQuote = (text) => `'${text.replaceAll("'", "'\\''")}'`
+
+// PR_REVIEW_AGENT names an agent definition (~/.claude/agents) the review session runs as, so it keeps that
+// agent's instructions and memory; unset starts a plain session.
+export function sessionCommand({ session, prompt, agent = process.env.PR_REVIEW_AGENT }) {
+  return `claude ${agent ? `--agent ${shellQuote(agent)} ` : ''}--session-id ${session} ${shellQuote(prompt)}`
 }
 
 export function sessionPrompt({ kind, target, urls, followUp = false, ask, words }) {
