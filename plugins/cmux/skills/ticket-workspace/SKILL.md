@@ -17,11 +17,12 @@ One Linear ticket → one cmux workspace with a Claude session named after it. R
    first; if a workspace already starts with the key, report it and stop.
 3. **Create the workspace** in the background, inside the sidebar group named `Tickets`. `DIR` is
    the directory the user names, else the repos directory `~/.claude/work-context.local.md` names,
-   else `$HOME`. Group refs change between sessions, so look the group up by name; no such group
-   → create the workspace ungrouped and say so in the report:
+   else `$HOME`. `CMD` is the session command that file names for this ticket (it may name one per
+   Linear project), else `claude`. Group refs change between sessions, so look the group up by name;
+   no such group → create the workspace ungrouped and say so in the report:
    ```bash
    G=$(cmux workspace-group list | grep -E '^workspace_group:[0-9]+ +Tickets +\(' | grep -oE '^workspace_group:[0-9]+')
-   cmux new-workspace --name "$NAME" --description "$URL" --cwd "$DIR" --command claude --focus false ${G:+--group "$G"}
+   cmux new-workspace --name "$NAME" --description "$URL" --cwd "$DIR" --command "$CMD" --focus false ${G:+--group "$G"}
    WS=<workspace ref from the output>
    cmux list-pane-surfaces --workspace $WS
    ```
