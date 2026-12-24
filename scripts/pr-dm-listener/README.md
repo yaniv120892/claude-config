@@ -10,6 +10,8 @@ press a button**, and nothing opens a dialog on the Mac.
 3. The press opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check` or
    `/pr-workflows:pr-review`, which asks for its own decision in the same channel. Typing in the thread instead
    starts the suggested check with your words as an instruction.
+   With `PR_REVIEW_AGENT` set in the launchd job's environment, the session runs as that agent definition
+   (`claude --agent <name>`) and keeps its instructions and memory; unset, it is a plain session.
 
 Rules that keep it quiet:
 
