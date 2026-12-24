@@ -13,6 +13,8 @@ it from the placeholders below.
 - Work email: <you@company.com>
 - Repos directory: `<~/work>` — where work repos are cloned; `ticket-workspace` opens
   new sessions there.
+- Ticket session command: `<claude --agent name>` — optional; what `ticket-workspace` starts in
+  a new workspace in place of plain `claude`. May name a different command per Linear project.
 - Alert policies: `<infra repo path and the files holding log-based alert filters>` —
   `pr-review`'s observability check greps them for changed log text.
 - Docs root: `<Notion page title (page id)>` — `pr-review`'s docs-alignment check
