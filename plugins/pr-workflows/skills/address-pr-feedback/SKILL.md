@@ -131,9 +131,9 @@ rerun the quality gate when it changed code.
 
 Conventional commit with the PR's ticket scope (`fix(AIP-XXXX): …`); `fix`/`feat` ship, `chore` does
 not — see global commit rules. Push to the **source branch** (never force-push, never a new branch).
-Capture the pushed SHA — you reference it in the fix replies. Then apply `steward`'s Qodo gate: comment
-`/agentic_review` only when the source changed since Qodo's last reviewed head reaches its threshold, and check
-Qodo's findings on the head before reporting the PR clean.
+Capture the pushed SHA — you reference it in the fix replies. Do not comment `/agentic_review`: the
+auto reviewer starts Qodo when it is asked for a review (`steward`). Check the Qodo findings already
+on the PR before reporting it clean.
 
 ## Step 5a — Align the PR description with the fixes
 
