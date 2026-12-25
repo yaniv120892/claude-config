@@ -148,6 +148,13 @@ for the same ticket (2026-12-15: `RDBAZ-1597 dev landing`) leaves its PRs unansw
 > `cmux new-surface --workspace "$CMUX_WORKSPACE_ID" --command "..."`.
 > Avoid: `cmux new-workspace` for a session that belongs to a ticket you already have a workspace for.
 
+**Every PR Passes `pr-polish` Before Auto-Review** — the review bot should see finished work, not
+find what our own battery would have
+> Pattern: After opening a PR, run `/pr-workflows:pr-polish` on it and only then send it to the
+> auto-review. A later commit voids the run: polish the new head before the next round.
+> Avoid: `ask-pr-review-slack auto-review` or a `/request-review` straight after `gh pr create`;
+> a hand-written self-check comment in place of a polish run.
+
 ## GitHub Quota
 
 **Poll GitHub at 30 Seconds or Slower** — the 5,000/hr quota is shared by every session, agent
