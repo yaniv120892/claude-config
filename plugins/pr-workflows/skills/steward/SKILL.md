@@ -40,22 +40,16 @@ one thread never excuses skipping the nits in the same review:
    someone else's change, reply with a proposal and leave the decision to the
    author. Treat a bot finding as a bug report: verify it, then fix or refute
    it. After pushing for a changes-requested review, re-request the reviewer.
-   Zero unresolved threads is not zero findings: Qodo edits one PR-level
-   "Code Review by Qodo" comment in place on every push. Read that comment's
-   findings for the head commit and work each one not struck through or
+   Zero unresolved threads is not zero findings: Qodo keeps its findings in
+   one PR-level "Code Review by Qodo" comment. Read that comment's
+   findings and work each one not struck through or
    marked Dismissed — a refutation goes as a reply on its inline comment.
    Resolve a Qodo thread once it is fixed or answered with a decision; a
    finding dropped from the summary can still have an open inline thread.
-   Qodo reviews the PR when it opens, not each later push, and every
-   `/agentic_review` costs money. After a push, comment it only when the
-   source changed since the last Qodo-reviewed head (the SHA its PR comment
-   names, or the head at open) reaches 30 lines:
-   `git diff --shortstat <reviewed-sha>..HEAD -- . ':!*.md' ':!*.test.*' ':!*.spec.*' ':!*lock*'`
-   (insertions plus deletions). Below 30, or for docs, comment, test, lockfile,
-   format or merge-from-main pushes, skip it. Small pushes add up, so before
-   reporting the PR clean or ready, run the same check against the last reviewed
-   head and trigger once if it reaches 30. Once triggered, treat the review as
-   pending until Qodo's comment names the new head SHA.
+   Never start a Qodo review yourself (no `/agentic_review` comment) and
+   never wait for one: the repo's auto reviewer starts the one Qodo round a
+   PR gets when it is asked for a review, so Qodo's findings arrive with the
+   reviewer's verdict. Read both reviewers' comments then.
 
 ## Red CI
 

@@ -32,7 +32,7 @@ worktree belongs to a live session, stop and report it.
 
 Before any review agent starts, check what would stall the run later and report each result in one line:
 
-- **Draft:** Qodo skips draft PRs, so Step 6 would wait forever. Say so and offer `gh pr ready <n>`.
+- **Draft:** a draft gets no review. Say so and offer `gh pr ready <n>`.
 - **Unpublished internal packages:** for each `@bazak/*` version the PR's `package.json` changes,
   `pnpm view <name>@<version> version` must print it. When one is missing, the pre-push build fails:
   name the release that unblocks it and hold the push until it lands, instead of retrying.
@@ -40,9 +40,6 @@ Before any review agent starts, check what would stall the run later and report 
   must exist (`git ls-remote --tags`) and the lockfile's `resolved` commit must be the tag's commit.
 - **Workflow scope:** when the diff touches `.github/workflows/`, `gh auth status` must list the
   `workflow` scope; otherwise hand the user `gh auth refresh -s workflow`.
-- **Bot reviewer:** read the comments on the repo's five most recent PRs. When no review bot (Qodo)
-  has commented on any of them, the repo has none: record that, and Step 6 skips the trigger and wait.
-  A repo with no earlier PRs has none.
 - **Gate:** run the repo's quality gate exactly as its CI workflow does, flags included (a shared gate
   may lint with `--max-warnings 0` where the local script does not). Fix a red gate before Step 2: a
   review of code that fails its own gate misses the real failure. A test that fails here and passes
@@ -182,11 +179,8 @@ local build alone.
 
 ## Step 6 — Bot comments
 
-After the last push, when Step 1a found a bot reviewer, apply `steward`'s Qodo gate against the last
-reviewed head: it triggers `/agentic_review` only past its changed-lines threshold, and this is where the
-accumulated delta gets checked. When it triggers, wait for Qodo's review comment naming the new head SHA
-before deciding there is nothing new; otherwise read the existing review. Without a bot reviewer, go
-straight to the threads. Then:
+After the last push, read the review threads and any bot review already on the PR. Do not start a bot
+review or wait for one: the auto reviewer starts Qodo when it is asked for a review (`steward`). Then:
 
 - Unanswered threads: run `/pr-workflows:address-pr-feedback`, which fixes, runs the shared review and
   fix pass (comment pruning included) on its fix commits, pushes, replies in each thread, and resolves
