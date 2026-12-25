@@ -142,6 +142,13 @@ An action only he can do goes through the same ask (2026-12-17). During RDBAZ-18
 > Pattern: Put every flag before the pattern: `pkill -n -f "<specific pattern>"`. Run the same match as `pgrep -fl` first and check it lists only what you mean to kill. Prefer killing a known PID (`$!` saved at launch, `lsof -t -iTCP:<port> -sTCP:LISTEN`) over a pattern.
 > Avoid: Any argument after the pattern; silencing `pkill` with `2>/dev/null`; a pattern broad enough to match a shell, `claude`, `node` or `login`.
 
+**Every PR Passes `pr-polish` Before Auto-Review** — the review bot should see finished work, not
+find what our own battery would have
+> Pattern: After opening a PR, run `/pr-workflows:pr-polish` on it and only then send it to the
+> auto-review. A later commit voids the run: polish the new head before the next round.
+> Avoid: `ask-pr-review-slack auto-review` or a `/request-review` straight after `gh pr create`;
+> a hand-written self-check comment in place of a polish run.
+
 ## Commits and Merging
 
 **Always Squash on Merge** — The base branch should read as a list of shipped changes, one line per PR, not as a transcript of how each change was arrived at. An agent-driven PR is especially noisy: it accumulates a test-first commit, an implementation commit, a `/simplify` commit, a review-fixes commit, and a docs commit, none of which mean anything to someone reading `git log` six months later. Squashing also makes `git revert <sha>` undo an entire feature rather than one arbitrary slice of it, and makes `git bisect` land on shippable states instead of half-built ones.
