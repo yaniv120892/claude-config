@@ -142,6 +142,14 @@ An action only he can do goes through the same ask (2026-12-17). During RDBAZ-18
 > Pattern: Put every flag before the pattern: `pkill -n -f "<specific pattern>"`. Run the same match as `pgrep -fl` first and check it lists only what you mean to kill. Prefer killing a known PID (`$!` saved at launch, `lsof -t -iTCP:<port> -sTCP:LISTEN`) over a pattern.
 > Avoid: Any argument after the pattern; silencing `pkill` with `2>/dev/null`; a pattern broad enough to match a shell, `claude`, `node` or `login`.
 
+**A Feature Passes Independent QA Before Auto-Review** — the session that built it checks what it
+remembered to build, not what it missed
+> Pattern: Once per ticket, before `pr-polish`, call the `qa` agent (or run `/qa-feature`) on the
+> whole feature and fix what fails. Then post the QA mark on each PR: `QA for <sha>` with the pass,
+> fail and blocked counts, or `QA not needed: <reason>` for docs, config, a version bump or a
+> refactor with no behaviour change. Run QA again only when a later commit changes behaviour.
+> Avoid: `QA not needed` on a change a user or a caller can notice; a mark while a failure is open.
+
 **Every PR Passes `pr-polish` Before Auto-Review** — the review bot should see finished work, not
 find what our own battery would have
 > Pattern: After opening a PR, run `/pr-workflows:pr-polish` on it and only then send it to the

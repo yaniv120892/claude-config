@@ -148,6 +148,14 @@ for the same ticket (2026-12-15: `RDBAZ-1597 dev landing`) leaves its PRs unansw
 > `cmux new-surface --workspace "$CMUX_WORKSPACE_ID" --command "..."`.
 > Avoid: `cmux new-workspace` for a session that belongs to a ticket you already have a workspace for.
 
+**A Feature Passes Independent QA Before Auto-Review** — the session that built it checks what it
+remembered to build, not what it missed
+> Pattern: Once per ticket, before `pr-polish`, call the `qa` agent (or run `/qa-feature`) on the
+> whole feature and fix what fails. Then post the QA mark on each PR: `QA for <sha>` with the pass,
+> fail and blocked counts, or `QA not needed: <reason>` for docs, config, a version bump or a
+> refactor with no behaviour change. Run QA again only when a later commit changes behaviour.
+> Avoid: `QA not needed` on a change a user or a caller can notice; a mark while a failure is open.
+
 **Every PR Passes `pr-polish` Before Auto-Review** — the review bot should see finished work, not
 find what our own battery would have
 > Pattern: After opening a PR, run `/pr-workflows:pr-polish` on it and only then send it to the

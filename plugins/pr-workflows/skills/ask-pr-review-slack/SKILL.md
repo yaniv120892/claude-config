@@ -76,6 +76,19 @@ query($owner:String!,$repo:String!,$n:Int!){
         test("(^|\\n)[#*_ ]*Self-check (for|—) `?" + $sha))'
   ```
 
+- on a first review request, the PR carries a QA mark: a comment opening `QA for `<sha>`` with the
+  pass, fail and blocked counts, or `QA not needed: <reason>` for a change with no behaviour to test
+  (docs, config, a version bump, a pure refactor). The SHA may be older than the head: later commits
+  do not void it. Follow-ups (§4) and re-reviews skip this check. This exits 0 when the mark is there:
+
+  ```bash
+  gh pr view <number> --repo <owner>/<repo> --json comments \
+    | jq -e 'any(.comments[].body; test("(^|\\n)[#*_ ]*QA (for `?[0-9a-f]{7}|not needed: *[^ <\\n])"))'
+  ```
+
+For a missing QA mark, report `no QA mark` and tell the user to run QA on the feature. Never write
+the mark here to get past the gate.
+
 For a missing or stale self-check, tell the user to rerun `pr-workflows:pr-polish` Step 7 on
 the head; it holds back follow-ups (§4) too.
 
