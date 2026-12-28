@@ -4,6 +4,8 @@ import { PR_URL } from './name.mjs'
 
 // A tag can land in a thread this old and still be caught up on.
 const THREAD_AGE = 14 * 86400
+// Over 10 days of tags, real news scored 0.99 and the one request dropped by mistake 0.59.
+const SURE_NOTHING = 0.8
 const timestamp = () => (Date.now() / 1000).toFixed(6)
 
 export function openInbox(path, initialTimestamp = timestamp()) {
@@ -80,12 +82,13 @@ export async function requestThread({ slack, request, ownUser, skipOwnThread = f
   if (!trigger || ownThread || !urls.length) {
     return
   }
-  const kind = await classify({ messages, trigger, ownUser, direct: request.channel.startsWith('D') }).then(({ choice }) => choice, (error) => {
+  const kind = await classify({ messages, trigger, ownUser, direct: request.channel.startsWith('D') }).then(settleKind, (error) => {
     // An extra question is cheap; a missed request leaves a teammate waiting.
     console.error(new Date().toISOString(), `Could not classify ${request.channel}/${request.ts}, asking anyway: ${error.message}`)
     return 'approve'
   })
   if (kind === 'nothing') {
+    console.error(new Date().toISOString(), `Asks nothing, dropped: ${request.channel}/${request.ts}`)
     return
   }
   const acknowledged = messages.filter(({ user, text }) => user === ownUser && isCommentAcknowledgment(text))
@@ -98,6 +101,13 @@ export async function requestThread({ slack, request, ownUser, skipOwnThread = f
     followUp: kind === 'review' && acknowledged.some((ts) => ts < Number(trigger.ts)),
     answered: kind === 'review' && acknowledged.some((ts) => ts > Number(trigger.ts)),
   }
+}
+
+function settleKind({ choice, confidence, probabilities }) {
+  if (choice !== 'nothing' || !(confidence < SURE_NOTHING)) {
+    return choice
+  }
+  return probabilities.review > probabilities.approve ? 'review' : 'approve'
 }
 
 function prUrls(messages) {
