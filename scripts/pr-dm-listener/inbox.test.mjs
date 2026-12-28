@@ -119,6 +119,18 @@ test('asks anyway when the decision model fails, so no request is lost', async (
   assert.equal(result.kind, 'approve')
 })
 
+test('asks when the model is unsure that nothing is wanted, and logs what it drops', async (context) => {
+  const logged = context.mock.method(console, 'error', () => {})
+  const nothing = (confidence, approve, review) => threadReview([parent, tag], {
+    classify: async () => ({ choice: 'nothing', confidence, probabilities: { approve, review, nothing: confidence } }),
+  })
+  assert.equal((await nothing(0.59, 0.36, 0.05)).kind, 'approve')
+  assert.equal((await nothing(0.59, 0.05, 0.36)).kind, 'review')
+  assert.equal(logged.mock.callCount(), 0)
+  assert.equal(await nothing(0.99, 0.01, 0), undefined)
+  assert.match(logged.mock.calls[0].arguments[1], /dropped: C1\/140\.000001/)
+})
+
 test('never classifies a thread the owner started or one without a PR', async () => {
   const classify = () => assert.fail('classified')
   assert.equal(await threadReview([{ ...parent, user: 'U1' }, tag], { classify }), undefined)

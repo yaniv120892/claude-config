@@ -5,7 +5,8 @@ press a button**, and nothing opens a dialog on the Mac.
 
 1. A DM with a GitHub PR link, or a tag in a PR thread, goes to a decision model (`ask-kind.mjs`, through the bazak
    plugin's `decide` skill), which reads the thread up to that message: **approve**, **review** or **nothing**
-   (thanks, news, someone else being asked). When the model cannot be reached the question is posted anyway.
+   (thanks, news, someone else being asked). When the model cannot be reached, or is less
+   than 80% sure of **nothing**, the question is posted anyway. Each dropped message is logged.
 2. For the first two, `ask.py` (the `desk` skill) posts who asks, the PR and **Approval check / Full review / Skip**.
 3. The press opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check` or
    `/pr-workflows:pr-review`, which asks for its own decision in the same channel. Typing in the thread instead
