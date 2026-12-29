@@ -66,7 +66,7 @@ query($owner:String!,$repo:String!,$n:Int!){
 - zero unanswered review threads — every thread has a reply from the PR author; it does not
   have to be resolved, the reviewer resolves their own threads when they re-review
 - `reviewDecision` is not `APPROVED` (for a human request, confirm they still want it sent; auto-review follows §7’s human-approval stop)
-- the `pr-polish` self-check names the current head, either as a PR comment (`Self-check for
+- a self-check names the current head, either as a PR comment (`Self-check for
   `<sha>``) or as a `## Self-check — `<sha>`` section in the body, which older pr-polish runs
   wrote. This exits 0 when it does:
 
@@ -74,6 +74,16 @@ query($owner:String!,$repo:String!,$n:Int!){
   gh pr view <number> --repo <owner>/<repo> --json comments,body,headRefOid \
     | jq -e '.headRefOid[0:7] as $sha | any((.comments[].body), .body;
         test("(^|\\n)[#*_ ]*Self-check (for|—) `?" + $sha))'
+  ```
+
+- in addition, `pr-polish` ran on the current head: the comment naming it carries the
+  `<!-- pr-polish:self-check -->` marker. Other review flows, such as `bazak:review`, write a
+  self-check without it, which does not count here. This exits 0 when the marker is there:
+
+  ```bash
+  gh pr view <number> --repo <owner>/<repo> --json comments,headRefOid \
+    | jq -e '.headRefOid[0:7] as $sha | any(.comments[].body;
+        test("(^|\\n)[#*_ ]*Self-check for `?" + $sha) and contains("<!-- pr-polish:self-check -->"))'
   ```
 
 - on a first review request, the PR carries a QA mark: a comment opening `QA for `<sha>`` with the
@@ -89,8 +99,10 @@ query($owner:String!,$repo:String!,$n:Int!){
 For a missing QA mark, report `no QA mark` and tell the user to run QA on the feature. Never write
 the mark here to get past the gate.
 
-For a missing or stale self-check, tell the user to rerun `pr-workflows:pr-polish` Step 7 on
-the head; it holds back follow-ups (§4) too.
+For a missing or stale self-check, or one without the marker, report `no pr-polish self-check for
+head <sha>` and tell the user to run `/pr-workflows:pr-polish` on the PR, not its Step 7 alone: that
+step writes the comment without running the reviews. Never add the marker by hand. It holds back
+follow-ups (§4) too.
 
 `mergeStateStatus: BLOCKED` is **not** a failure here. In this org it usually means
 "awaiting approval", which is exactly why the message is being sent.
