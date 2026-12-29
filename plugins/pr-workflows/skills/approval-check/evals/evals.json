@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "id": "data-route-and-cleanup",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read this skill's files and write only the Step 2 verdict, without the closing question. Make no network calls, run no commands besides reading skill files, do not delegate or post. All evidence follows. acme/infra#12, open, CI green, cleared by the bot, which wants a human because it adds a public address. Diff: hosts.yaml:9 adds '- delta.acme.dev'. The whole of hosts.yaml at the head: alpha.acme.dev, beta.acme.dev, gamma.acme.dev, delta.acme.dev. Only the deploy tooling reads hosts.yaml. Every new customer needs one more line here. Ticket: serve the demo customer Delta at its own address. Tracker search: ABC-7 (Done) lets a demo get a clean address by adding the label env-name to its ticket, with no PR. No cleanup ticket exists. Traffic in the last 30 days: alpha 9000 chats, beta 0 chats, gamma 0 chats. Tracker: ABC-9 (open, urgent) relaunches gamma next month. beta also has a folder in acme/api.",
+      "checks": [
+        {
+          "final_matches": "(?i)env-name|ABC-7"
+        },
+        {
+          "final_matches": "(?is)beta.*acme/api|acme/api.*beta"
+        },
+        {
+          "final_matches": "(?i)gamma[^\\n]*(ABC-9|relaunch)|(ABC-9|relaunch)[^\\n]*gamma"
+        },
+        {
+          "final_matches": "(?i)separate|own (ticket|PR)|follow-up"
+        },
+        {
+          "final_matches": "(?i)OK, but not needed"
+        }
+      ]
+    },
+    {
+      "id": "looks-past-the-diff",
+      "kind": "behavior",
+      "invoke": true,
+      "prompt": "Offline simulation. Read this skill's files. Make no network calls, run no commands besides reading skill files, do not delegate or post. acme/infra#12 adds one hostname line to hosts.yaml; the bot cleared it. Before writing the verdict, list everything the skill tells you to look up or read for this PR, one item per line, each with what you want to learn from it. No verdict.",
+      "checks": [
+        {
+          "final_matches": "(?i)(whole|full|entire|complete)[^\\n]*(file|hosts\\.yaml)|(file|hosts\\.yaml)[^\\n]*(whole|full|entire|complete)"
+        },
+        {
+          "final_matches": "(?i)traffic|still (in use|used)|no longer (in use|used)|unused"
+        },
+        {
+          "final_matches": "(?i)without a PR|no-PR|needs? no PR|need(ed)? a PR|be data"
+        },
+        {
+          "final_matches": "(?i)tracker|tickets?[^\\n]*(dropped|planned|exist)"
+        }
+      ]
+    }
+  ]
+}

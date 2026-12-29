@@ -19,6 +19,10 @@ it from the placeholders below.
   `pr-review`'s observability check greps them for changed log text.
 - Docs root: `<Notion page title (page id)>` — `pr-review`'s docs-alignment check
   searches under it.
+- Live tenants: `<file or query that says which customers are live, and how to check recent traffic>` —
+  `approval-check` and `pr-review` use it to spot code for customers no longer in use.
+- Data stores: `<settings table, cache, bucket, label or flag that holds values changed without a release>` —
+  the same checks suggest these in place of a PR.
 - Commit scopes follow the issue-tracker key format (e.g. `ABC-123`). Check which
   commit types trigger your release pipeline — where `feat`/`fix` deploy and
   `chore`/`refactor`/`docs` do not, use `fix` for a shippable change that reads

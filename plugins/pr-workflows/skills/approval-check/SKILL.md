@@ -1,7 +1,7 @@
 ---
 name: approval-check
 argument-hint: <Slack thread link or PR URL>
-allowed-tools: Bash(gh:*), Bash(python3:*), Read, Skill, AskUserQuestion, ToolSearch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
+allowed-tools: Bash(gh:*), Bash(git:*), Bash(python3:*), Read, Grep, Skill, AskUserQuestion, ToolSearch, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_add_reaction, mcp__claude_ai_Slack__slack_send_message
 description: Use when someone asks for your approval on a PR that a review bot already cleared and that only waits for a human approval — "needs your GitHub approval", "reviewer change", "is it okay to approve?", "give me the high level", or /approval-check with a Slack thread or PR link. A high-level verdict, then approve on the user's word. Not a full review; for that use pr-review.
 ---
 
@@ -30,11 +30,24 @@ the reason the PR body often leaves out.
 
 A merged, closed or draft PR gets no approval: say so and stop.
 
+Then answer two questions the bot does not ask, following sections 4 and 5 of
+[reuse-alignment](../pr-review/references/reuse-alignment.md):
+
+- **Did this need a PR?** Could the value be data, so the next change like it
+  needs no PR, deploy or revert?
+- **What can go?** Is something in the files it touches no longer used?
+
+Search the tracker once for each: the no-PR route or the cleanup may already
+exist, be planned, or have been tried and dropped. Read why before suggesting it
+again.
+
 ## Step 2 — Verdict
 
 Reply in chat, short:
 
-- **Verdict** first: OK to approve, or what stops it.
+- **Verdict** first: OK to approve, what stops it, or `OK, but not needed` when a
+  route that works today replaces this PR. A route someone still has to build
+  never changes the verdict.
 - **Background**: two to four plain sentences for someone new to it. What the
   product area is and who uses it, how it works today, why someone wants it
   changed, and where this PR sits among its sibling PRs. Explain every feature,
@@ -43,7 +56,11 @@ Reply in chat, short:
   four bullets naming the files that matter.
 - **What you are approving**: why the bot wants a human (its gate labels, in
   plain words), who is affected if it is wrong, and how it is undone.
-- **Suggestions**: at most three, none blocking unless said. Prefer the ones a
+- **Without a PR**: the data route, what it takes to get there, and whether it
+  replaces this PR or only the next one. Otherwise `No`, with the reason.
+- **Cleanup nearby**: what looks unused, the evidence, and where else it lives.
+  Otherwise `None`, with what you checked. Offer it as a separate ticket.
+- **Suggestions**: at most three more, none blocking unless said. Prefer the ones a
   diff-only bot misses: a test built on a made-up input instead of a recorded
   real one, production evidence the ticket needs before Done, a follow-up left
   open by an earlier PR in the same thread.
@@ -62,7 +79,8 @@ only** (the suggestion or a question, no approval), **Hold**.
   - `--question`: at most three short sentences. What the PR changes, before →
     after, in words that need no ticket or code, and why someone wants it.
   - `--why`: at most two short sentences. The verdict with the one risk that
-    matters, then the suggestion in a few words, if there is one.
+    matters, then the suggestion in a few words, if there is one. A data route
+    or cleanup you found is that suggestion, ahead of the others.
 
   Leave out the rest of Step 2. The user can reply in the question's thread,
   before or after answering, and that reply reaches this session: answer it
