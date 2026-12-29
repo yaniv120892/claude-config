@@ -104,14 +104,17 @@ voids earlier runs, and a fixture the validator accepts says nothing about what 
 > Avoid: Proof of Work naming an earlier SHA; a mocked `generateText` spec offered as evidence
 > that the model follows a new instruction.
 
-**A Ticket Reaches Done on Production Evidence, Posted as a Comment** — merged and deployed
-says the code shipped, not that the problem is gone; the ticket is where the next reader checks
+**A Ticket Waits in Merged and Reaches Done the Next Morning, on Production Evidence** — merged and
+deployed says the code shipped, not that the problem is gone; the ticket is where the next reader checks
 > Pattern: Before moving a ticket to Done, post a comment on it with production evidence that the
 > problem is solved: the log lines, product events or live check, with times. Prefer the app's own
-> telemetry (Better Stack, PostHog) over a person reporting back. When the evidence needs time (a
-> nightly job, a rare event), keep the ticket In Progress with a comment naming the evidence that
-> will close it, and schedule the check.
-> Avoid: Done on merge or on a green deploy; evidence only in the PR or the chat.
+> telemetry (Better Stack, PostHog) over a person reporting back.
+> When: once every PR of the ticket is merged, it sits in Merged. The next morning, before the daily,
+> check the final result: Done when it holds, still Merged when something needs a fix. A rare event
+> that has not happened, or a monitor that still runs, does not hold it; the comment names what is
+> unproven. At work the scheduled `/land close` does this.
+> Avoid: Done on merge or on a green deploy; In Progress to wait for a monitor; evidence only in the
+> PR or the chat.
 
 ## Working Unattended
 
