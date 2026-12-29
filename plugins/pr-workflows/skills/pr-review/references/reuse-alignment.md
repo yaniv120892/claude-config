@@ -74,16 +74,40 @@ sibling flow so the author can copy it.
 For a decision in code or deployment config, trace the next change. Who needs
 to make it, how often, and how quickly might they need to undo it? Look for
 evidence of routine changes or urgent reversals that would each need a PR,
-review, CI and deployment.
+review, CI and deployment. One more entry in a list that grows with every
+customer, tenant or partner is such evidence: the next one needs the same PR.
 
 When that cost matters, suggest the simplest safe control the owner can use
 directly. Check the consuming service for an existing setting, editor or
-feature flag, even on an infra-only PR. Cite the control and the release it
+feature flag, even on an infra-only PR; `Data stores` in
+`~/.claude/work-context.local.md`, when present, lists where such values live.
+An existing control that makes this PR unnecessary comes first, then a value
+moved to a store the service already reads (database, cache, bucket), then a
+list generated from one that already exists. Name what reads the value today: a
+value only the deploy tooling reads cannot move to a database without a new
+reader, so say what that would take. Cite the control and the release it
 saves. Keep permissions, validation and safe defaults intact. Check that
 changes take effect in time and say what happens to work already in progress.
 
 Report this trade-off as a single advisory `LOW` / `Reuse` finding. Skip stable
 contracts, changes that need a coordinated release, and speculative flexibility.
+
+### 5. Is there dead code next to the change?
+
+Read the changed files whole, not only the hunks, at the pinned head. Look for
+entries, branches and files that serve a customer, tenant, flag or feature no
+longer in use. Judge use by evidence, never by the name: the `Live tenants`
+source in `~/.claude/work-context.local.md` when present, recent traffic, a flag
+fully rolled out, no remaining caller. Missing from a list is a lead, not proof.
+
+Before calling a candidate dead, check for an open ticket or a recent use that
+needs it. When traffic or ownership is unknown, report it as a question. For
+each candidate give the evidence and where else it lives (other repos), since
+removing one line of several leaves the rest behind.
+
+Report all of it as a single advisory `LOW` / `Reuse` row, worded as a separate
+cleanup. It never blocks the PR or asks its author to grow the diff, unless this
+PR is what made the code dead.
 
 ## What does not count
 
