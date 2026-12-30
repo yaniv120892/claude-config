@@ -73,14 +73,21 @@ const tag = { ts: '130.1', user: 'U2', text: `<@U1> please approve ${url}` }
 
 function world({ messages = [parent, tag], kind = 'approve', watched = false, screen = '❯ ' } = {}) {
   const inbox = openInbox(`${mkdtempSync(`${tmpdir()}/inbox-`)}/inbox`)
-  const state = { inbox, messages, kind, watched, screen, pr: {}, workspaces: [], login: 'owner', asks: [], pasted: [], started: [], expired: [], answers: {} }
+  const state = { inbox, messages, kind, watched, screen, pr: {}, workspaces: [], login: 'owner', judge: async () => undefined, reviews: [], posted: [], asks: [], pasted: [], started: [], expired: [], answers: {} }
   const run = async (command, args) => {
     if (command === 'gh') {
+      if (args.includes('POST')) {
+        state.reviews.push(args)
+        return 'APPROVED'
+      }
       return args[0] === 'api' ? state.login : JSON.stringify({
         state: 'OPEN', isDraft: false, reviewDecision: 'REVIEW_REQUIRED', latestReviews: [], title: 'RDBAZ-42 - app - replay authors',
         author: { login: 'dana77' }, headRefName: 'fix', ...state.pr })
     }
     if (command === 'python3') {
+      if (args[0] === '-c') {
+        return state.posted.push(args.at(-1))
+      }
       if (args[1] === 'expire') {
         state.expired.push(args[2])
         return ''
@@ -97,7 +104,9 @@ function world({ messages = [parent, tag], kind = 'approve', watched = false, sc
       default: throw new Error(args.join(' '))
     }
   }
-  const callSlack = async (method) => ({
+  const callSlack = async (method, args) => ({
+    'reactions.add': {},
+    'chat.postMessage': method === 'chat.postMessage' && state.posted.push(args.text),
     'conversations.replies': { messages: state.messages },
     'chat.getPermalink': { permalink: `${target}?thread_ts=100.1` },
     'users.info': { user: { profile: { first_name: 'Dana' } } },
@@ -105,7 +114,7 @@ function world({ messages = [parent, tag], kind = 'approve', watched = false, sc
   const route = async (message = tag) => {
     inbox.add({ channel: 'C1', channel_type: 'channel', thread_ts: '100.1', ...message }, 'U1', true)
     for (const [key] of inbox.pending()) {
-      await routeRequest({ key, inbox, callSlack, ownUser: 'U1', autoChannels: new Set(['C1']), run, watch: () => state.watched, classify: async () => ({ choice: state.kind }) })
+      await routeRequest({ key, inbox, callSlack, ownUser: 'U1', autoChannels: new Set(['C1']), run, watch: () => state.watched, classify: async () => ({ choice: state.kind }), judge: (args) => state.judge(args) })
     }
   }
   const read = (id) => ({ answer: state.answers[id] ?? null })
@@ -212,6 +221,45 @@ test('a review follow-up goes to its session, or to the live watcher that alread
     assert.deepEqual([it.pasted.length, it.asks.length], [pasted, 0])
     if (pasted) assert.match(it.pasted[0], /^\/pr-workflows:pr-second-review /)
   }
+})
+
+const small = { approve: { url, slug: 'acme/app', number: '42', head: 'newsha', from: 'oldsha1234', commits: ['fix <typo>'] } }
+
+test('approves again without a question when only small changes followed his approval', async () => {
+  const it = world()
+  it.judge = async () => small
+  await it.route()
+  assert.deepEqual([it.asks.length, it.inbox.pending().length, it.inbox.asked().length], [0, 0, 0])
+  assert.ok(it.reviews[0].includes('commit_id=newsha'))
+  assert.equal(it.posted[0], 'Approved')
+  assert.match(it.posted[1], /pull\/42\nNew since your approval: fix &lt;typo&gt;/)
+})
+
+test('asks him, with the reason, when the new changes matter or cannot be judged', async () => {
+  const critical = world()
+  critical.judge = async () => ({ reason: 'the new changes are large' })
+  await critical.route()
+  assert.deepEqual([critical.reviews.length, critical.asks.length], [0, 1])
+  assert.ok(critical.asks[0].includes('--why=You approved an earlier commit. Asking again because the new changes are large.'))
+  const broken = world()
+  broken.judge = async () => { throw new Error('model down') }
+  await broken.route()
+  assert.deepEqual([broken.reviews.length, broken.asks.length], [0, 1])
+})
+
+test('one PR that needs him keeps every PR of the request unapproved', async () => {
+  const both = { ...tag, text: `${tag.text} ${url.replace('42', '43')}` }
+  const it = world({ messages: [parent, both] })
+  it.judge = async (args) => args.url === url ? small : { reason: 'the new changes are large' }
+  await it.route(both)
+  assert.deepEqual([it.reviews.length, it.asks.length], [0, 1])
+})
+
+test('a review request is never approved', async () => {
+  const it = world({ kind: 'review' })
+  it.judge = async () => small
+  await it.route()
+  assert.deepEqual([it.reviews.length, it.asks.length], [0, 1])
 })
 
 test('a PR title cannot tag people or fake a link in the question', () => {

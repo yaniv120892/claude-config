@@ -3,9 +3,11 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { dirname } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { backfill, openInbox, requestThread } from './inbox.mjs'
+import { approve, judgeAgain } from './reapprove.mjs'
 import { hasReviewWorkspace, PR_URL, prLabel, sessionName, subject } from './name.mjs'
 
 const GROUP = 'pr-reviews'
@@ -124,7 +126,7 @@ export function waiterOwnsReply({ request, dir = WAITS, now = Date.now() }) {
 // Slack text formatting: a PR title must not be able to tag anyone or fake a link.
 const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
-export function questionArgs({ who, kind, followUp, target, prs }) {
+export function questionArgs({ who, kind, followUp, target, prs, why }) {
   const labels = prs.map(({ url }) => prLabel(url))
   const wants = kind === 'approve' ? 'wants your approval' : followUp ? 'wants another look' : 'wants your review'
   const lines = prs.map(({ title }, n) => (prs.length > 1 ? `${labels[n]}: ` : '') + escape(subject(title)))
@@ -135,6 +137,7 @@ export function questionArgs({ who, kind, followUp, target, prs }) {
     `--question=${lines.join('\n')}`,
     ...OPTIONS.map(([label]) => `--option=${label}`),
     `--recommend=${OPTIONS.findIndex(([, option]) => option === kind) + 1}`,
+    ...(why ? [`--why=${why}`] : []),
     ...prs.map(({ url }, n) => `--link=${labels[n]} (${url})`),
     `--link=Slack thread (${target})`,
   ]
@@ -194,8 +197,34 @@ async function tellSession({ run, workspace, prompt }) {
   }
 }
 
+// Posts through the desk skill, whose bot owns the FYI channel.
+const FYI = 'import sys; sys.path.insert(0, sys.argv[1]); import ask; ask.status(sys.argv[2], sys.argv[3])'
+
+/** Approves again what he already approved, when nothing critical was pushed since. Else says why he must look. */
+async function approveAgain({ urls, request, callSlack, run, judge }) {
+  const login = await run('gh', ['api', 'user', '--jq', '.login'])
+  const verdicts = await Promise.all(urls.map((url) => judge({ url, login, run })))
+  if (!verdicts.every((verdict) => verdict?.approve)) {
+    const reason = verdicts.find((verdict) => verdict?.reason)?.reason
+    return { why: reason && `You approved an earlier commit. Asking again because ${reason}.` }
+  }
+  for (const verdict of verdicts) {
+    await approve({ ...verdict, run })
+  }
+  // The approvals stand, so a failed message must not turn into a question.
+  const ts = request.thread_ts ?? request.ts
+  await callSlack('reactions.add', { channel: request.channel, timestamp: ts, name: 'white_check_mark' })
+    .catch((error) => error.slackError === 'already_reacted' || log(error))
+  await callSlack('chat.postMessage', { channel: request.channel, thread_ts: ts, text: 'Approved' }).catch(log)
+  for (const { approve: { url, commits } } of verdicts) {
+    const news = commits.length ? `New since your approval: ${escape(commits.join('; '))}` : 'Only the base branch was merged in.'
+    await run('python3', ['-c', FYI, dirname(ASK_SCRIPT), prLabel(url), `✅ Approved again without asking you: ${url}\n${news}`]).catch(log)
+  }
+  return { done: true }
+}
+
 /** Turns one Slack message into a question in agent-pr-reviews, or into work for a session that is already open. */
-export async function routeRequest({ key, inbox, callSlack, ownUser, autoChannels = new Set(), run = sh, watch = waiterOwnsReply, classify }) {
+export async function routeRequest({ key, inbox, callSlack, ownUser, autoChannels = new Set(), run = sh, watch = waiterOwnsReply, classify, judge = judgeAgain }) {
   const request = inbox.pending().find(([pending]) => pending === key)[1]
   const direct = request.channel.startsWith('D')
   const watched = Boolean(request.thread_ts) && watch({ request })
@@ -207,6 +236,10 @@ export async function routeRequest({ key, inbox, callSlack, ownUser, autoChannel
     return inbox.finish(key)
   }
   const { kind, urls, followUp, answered, asker } = thread
+  const again = kind === 'approve' && await approveAgain({ urls, request, callSlack, run, judge }).catch(log)
+  if (again?.done) {
+    return inbox.finish(key)
+  }
   const target = await threadLink({ callSlack, request })
   const workspace = await reviewWorkspace({ run, target, urls })
   if (workspace) {
@@ -228,7 +261,7 @@ export async function routeRequest({ key, inbox, callSlack, ownUser, autoChannel
   }
   const { user } = await callSlack('users.info', { user: asker })
   const who = user.profile?.first_name || user.real_name || prs[0].author.login
-  const ask = await run('python3', questionArgs({ who, kind, followUp, target, prs }))
+  const ask = await run('python3', questionArgs({ who, kind, followUp, target, prs, why: again?.why }))
   inbox.update(key, { ...request, ...route, ask })
 }
 

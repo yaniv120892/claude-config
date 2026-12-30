@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { decideApi } from './decide-api.mjs'
 
 const QUESTION = {
   type: 'choice',
@@ -9,12 +8,6 @@ const QUESTION = {
     review: 'Review the code, or look again after fixes: the message asks OWNER for a review or re-review, or tells OWNER that their review comments are answered or fixed.',
     nothing: 'Neither. Examples: OWNER is thanked, told about a review or approval someone else gave, asked a question, told to fix or follow up on something, or only mentioned while another person is the one asked.',
   },
-}
-
-// The bazak plugin's cache folder is named by version, so its path is read again for each decision.
-async function decideApi() {
-  const { plugins } = JSON.parse(readFileSync(`${homedir()}/.claude/plugins/installed_plugins.json`, 'utf8'))
-  return import(`${plugins['bazak@bazak'][0].installPath}/skills/decide/api.mjs`)
 }
 
 export async function askKind({ messages, trigger, ownUser, direct = false }) {
