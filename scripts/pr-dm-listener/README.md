@@ -7,14 +7,28 @@ press a button**, and nothing opens a dialog on the Mac.
    plugin's `decide` skill), which reads the thread up to that message: **approve**, **review** or **nothing**
    (thanks, news, someone else being asked). When the model cannot be reached, or is less
    than 80% sure of **nothing**, the question is posted anyway. Each dropped message is logged.
-2. For the first two, `ask.py` (the `desk` skill) posts who asks, the PR and **Approval check / Full review / Skip**.
-3. The press opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check` or
+2. An **approve** request for a PR you approved before a push dismissed it is judged first (`reapprove.mjs`), with no
+   question when nothing important changed: see [Approving again](#approving-again).
+3. For the rest, `ask.py` (the `desk` skill) posts who asks, the PR and **Approval check / Full review / Skip**.
+4. The press opens a session in cmux under `pr-reviews` running `/pr-workflows:approval-check` or
    `/pr-workflows:pr-review`, which asks for its own decision in the same channel. Typing in the thread instead
    starts the suggested check with your words as an instruction.
    With `PR_REVIEW_AGENT` set in the launchd job's environment, the session runs as that agent definition
    (`claude --agent <name>`) and keeps its instructions and memory; unset, it is a plain session.
 
-Rules that keep it quiet:
+## Approving again
+
+A push dismisses your approval even when it only fixes a typo. The listener replays any merge of the base branch onto
+the last commit you approved yourself, and gives the decision model only what the author changed on top. Under 20%
+"must look again", it approves the new head as you, with a review body that says so, reacts and replies `Approved` in
+the thread, and posts a line with the new commits in `yaniv-agent-fyi`.
+
+It asks you as before, and says why, when the model is less sure or fails, the review bot has not cleared the new head
+(its status must say only a person is missing), a merge conflict was solved by hand, a binary file changed, or the diff
+is over 60,000 characters. A PR you commented on since, or whose approval a person dismissed, is a normal question. With
+several PRs in one request, one that needs you holds them all.
+
+## Rules that keep it quiet
 
 - One open question per PR. A second request for it only moves the check to the newest thread.
 - A question closes itself once its PR is merged, closed, a draft or, for an approval, already approved.
