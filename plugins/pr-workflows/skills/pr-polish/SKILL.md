@@ -195,16 +195,32 @@ stale, including one from `address-pr-feedback`, so rerun it then. `ask-pr-revie
 while the comment names another SHA. A draft PR gets `gh pr ready` only after this step.
 
 Post the self-check as one PR comment opening ``## Self-check for `<short head SHA>` ``, the line review
-bots and the bazak `ship` stop check look for. Edit that comment in place on every rerun; the
-`<!-- pr-polish:self-check -->` marker on its last line is how a rerun finds it. A comment rather than
-the body keeps the description within `writing-pr-description`'s budget and leaves the self-check out
-of a squash commit's message.
+bots and the bazak `ship` stop check look for, and ending with the `<!-- pr-polish:self-check -->`
+marker, which tells the review gate that this battery ran. The PR keeps one self-check comment, edited
+in place on every rerun. A comment rather than the body keeps the description within
+`writing-pr-description`'s budget and leaves the self-check out of a squash commit's message.
+
+Write `self-check.md` from the template below, not from a self-check another flow left: those lack the
+marker. Where the bazak plugin is installed, its guard denies a plain `gh pr comment` here, so post with
+its script:
 
 ```bash
-id=$(gh api "repos/{owner}/{repo}/issues/<n>/comments" --paginate \
-  --jq '.[] | select(.body | contains("<!-- pr-polish:self-check -->")) | .id' | head -1)
-if [ -n "$id" ]; then gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$id" -F body=@self-check.md
-else gh pr comment <n> --body-file self-check.md; fi
+post=$(ls -d ~/.claude/plugins/cache/bazak/bazak/*/skills/review/scripts/self-check.mjs 2>/dev/null | sort -V | tail -1)
+if [ -n "$post" ]; then node "$post" post {owner}/{repo} <n> self-check.md
+else
+  id=$(gh api "repos/{owner}/{repo}/issues/<n>/comments" --paginate \
+    --jq '.[] | select(.body | test("\\A[#*_ ]*Self-check for `?[0-9a-f]{7}")) | .id' | tail -1)
+  if [ -n "$id" ]; then gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$id" -F body=@self-check.md
+  else gh pr comment <n> --repo {owner}/{repo} --body-file self-check.md; fi
+fi
+```
+
+Then run the gate's own check. The polish is finished only when it prints `true`:
+
+```bash
+gh pr view <n> --repo {owner}/{repo} --json comments,headRefOid \
+  | jq -e '.headRefOid[0:7] as $sha | any(.comments[].body;
+      test("(^|\\n)[#*_ ]*Self-check for `?" + $sha) and contains("<!-- pr-polish:self-check -->"))'
 ```
 
 Remove any `## Self-check` section an older run left in the PR body. Write only evidence, at most one
