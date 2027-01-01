@@ -3,7 +3,9 @@ import re
 import subprocess
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1] / "skills" / "ask-pr-review-slack" / "SKILL.md"
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+SKILL = SKILLS / "ask-pr-review-slack" / "SKILL.md"
+POLISH = (SKILLS / "pr-polish" / "SKILL.md").read_text()
 MARKER = "<!-- pr-polish:self-check -->"
 HEAD = "abc1234" + "0" * 33
 
@@ -20,3 +22,8 @@ assert not passes("Self-check for abc1234\n\n1. Consistency: ok"), "a self-check
 assert not passes(f"## Self-check for `def5678`\n\n{MARKER}"), "polish ran on an older head"
 assert not passes("Self-check for abc1234", f"## Self-check for `def5678`\n\n{MARKER}"), "marker and head in different comments"
 assert not passes()
+
+[own_check] = [f for f in re.findall(r"jq -e '([^']+)'", POLISH) if MARKER in f]
+assert own_check.split() == polish_filter.split(), "pr-polish checks itself by another rule than the gate"
+[template] = re.findall(r"```markdown\n(## Self-check for .*?)```", POLISH, re.S)
+assert passes(template.replace("<short head SHA>", HEAD[:7])), "the self-check pr-polish posts does not pass the gate"
